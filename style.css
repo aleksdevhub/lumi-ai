@@ -492,3 +492,225 @@ button.group-row:hover, button.all-tools:hover { background: var(--control); }
   max-height: calc(100% - var(--lumi-safe-top) - var(--lumi-safe-bottom));
   max-width: calc(100% - var(--lumi-safe-left) - var(--lumi-safe-right));
 }
+
+/* LUMI AIR — Design Update */
+:root {
+  --bg: #10131a;
+  --text: #f4f6fc;
+  --ink: #f4f6fc;
+  --quiet: #b0b9ca;
+  --card: #1b202b;
+  --surface: #1b202b;
+  --control: #292f3e;
+  --line: #343c4c;
+  --dock: #1b202b;
+  --action: #dce5ff;
+  --action-text: #19233a;
+  --home-glow: radial-gradient(
+    ellipse at 50% 12%,
+    #37466a 0%, transparent 65%
+  );
+}
+
+:root[data-theme="light"] {
+  --bg: #f2f5fa;
+  --text: #19243a;
+  --ink: #19243a;
+  --quiet: #53627a;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --control: #e8edf6;
+  --line: #dce3ef;
+  --dock: #ffffff;
+  --action: #263d68;
+  --action-text: #ffffff;
+  --home-glow: radial-gradient(
+    ellipse at 50% 12%,
+    #d5e1ff 0%, transparent 65%
+  );
+}
+
+body, .app-shell {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* Главный экран */
+.home-hero {
+  padding: 36px 8px 12px;
+}
+
+.home-hero h1 {
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+
+.home-hero p {
+  color: var(--quiet);
+}
+
+.home-chat, .home-install, .all-tools {
+  border-radius: 24px;
+}
+
+/* Маскот */
+.home-mascot {
+  width: clamp(100px, 30vw, 136px);
+}
+
+.lumi-mascot {
+  border-radius: 42% 42% 46% 46%;
+  background: linear-gradient(
+    145deg, #fff 10%,
+    #e0eaff 58%, #a2b3d5
+  );
+  box-shadow:
+    inset 0 2px 4px #fff,
+    0 12px 30px #819be54d,
+    0 0 48px #a2baff55;
+}
+
+.mascot-antenna {
+  border-color: #dce6ff;
+}
+
+.mascot-face {
+  background: linear-gradient(
+    150deg, #303c58, #101726
+  );
+}
+
+.mascot-face i {
+  background: #e0edff;
+  box-shadow: 0 0 8px #b8d4ff;
+}
+
+/* Карточки */
+#home .group-card {
+  display: grid;
+  gap: 10px;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+#home .group-row {
+  min-height: 72px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  background: var(--card);
+}
+
+.row-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 15px;
+}
+
+.panel, .group-card,
+.chat-greeting, .composer,
+.suggestions button {
+  border-radius: 26px;
+}
+
+.panel, .composer,
+.chat-greeting, .suggestions button,
+#menu, #model-picker, .weather-card,
+#history-list .dialog-row {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.model-trigger, .model-option,
+.suggestions [data-icon],
+.profile-orb, .message.user,
+.tool-card [data-icon],
+.profile-fields input,
+#pc-code, #reply-prefs,
+.task-form input,
+.note-form textarea,
+.search-form input {
+  background: var(--control);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.composer textarea,
+.icon-button,
+.model-trigger span,
+.model-trigger svg {
+  color: var(--ink);
+}
+
+.panel small, .panel p,
+.chat-greeting p,
+.tool-card small,
+.recent-heading, .fineprint {
+  color: var(--quiet);
+}
+
+/* Нижняя панель */
+.bottom-nav {
+  border-radius: 32px;
+  padding: 6px;
+  gap: 4px;
+  box-shadow: 0 8px 28px #00000012;
+}
+
+.bottom-nav .tab {
+  border-radius: 25px;
+  min-height: 54px;
+}
+
+/* Боковая панель чатов */
+#menu {
+  width: min(330px, 88vw);
+  border-radius: 0 30px 30px 0;
+  overflow: auto;
+}
+
+.dialog-link[aria-current="true"] {
+  background: var(--control);
+}
+
+.composer-actions .send,
+.model-done {
+  background: var(--action);
+  color: var(--action-text);
+}
+
+/* Плавные анимации */
+@media (prefers-reduced-motion: no-preference) {
+  body, .app-shell, .topbar,
+  .dock, .panel, .group-card,
+  .group-row, .bottom-nav,
+  .composer, .tab, #menu {
+    transition:
+      background-color 260ms ease,
+      color 260ms ease,
+      border-color 260ms ease,
+      box-shadow 260ms ease;
+  }
+
+  #menu[open] {
+    animation: air-slide 240ms
+      cubic-bezier(.2,.8,.2,1) both;
+  }
+
+  .home-mascot {
+    animation: air-float 4s
+      ease-in-out infinite;
+  }
+}
+
+@keyframes air-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes air-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
