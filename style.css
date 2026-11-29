@@ -714,3 +714,34 @@ body, .app-shell {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
 }
+
+/* Air home and account screens */
+:root,:root[data-theme="dark"] {
+  --bg:#191c30; --card:#292d45; --dock:#272b42; --surface:#272b44; --surface-soft:#21263c;
+  --text:#f3f3ff; --ink:#f3f3ff; --line:#494d69; --control:#373b57; --quiet:#babed7;
+  --action:#c7beff; --action-text:#26223f; --wash:#31304e; --lift:#24334a;
+}
+:root[data-theme="light"] {
+  --bg:#edf2ff; --card:#fafbff; --dock:#f9faff; --surface:#fbfbff; --surface-soft:#edf0ff;
+  --text:#242741; --ink:#242741; --line:#d6d9ed; --control:#e6e8fb; --quiet:#555c77;
+  --action:#534b98; --action-text:#fff; --wash:#e9dcff; --lift:#cde7fc;
+}
+main:has(#home.active) {background:radial-gradient(ellipse at 100% 16%,var(--wash),transparent 60%),radial-gradient(ellipse at 0 40%,var(--lift),transparent 65%),var(--bg)}
+.air-heading {display:flex;align-items:center;justify-content:space-between;padding:15px 0 0}
+.air-heading strong {font-size:28px;letter-spacing:-2px;color:var(--ink)}
+#quick-theme {background:var(--card);color:var(--action);border-radius:50%;width:44px;height:44px}
+.home-hero {padding-top:10px}
+.home-hero h1 {margin:16px 0 0;overflow-wrap:anywhere}
+.home-hero p {font-size:20px;margin:6px 0 18px}
+#home .group-card {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#home .group-row {display:grid;justify-items:center;align-content:center;gap:8px;padding:12px 4px;border-radius:21px;text-align:center}
+#home .group-row .row-label small,#home .group-row .row-chevron {display:none}
+#home .group-row strong {font-size:14px}
+#home .row-icon {color:var(--action)}
+.home-mascot {width:clamp(115px,22svh,185px)}
+#onboarding {width:min(90vw,380px);border:1px solid var(--line);border-radius:26px;padding:22px;background:var(--card);color:var(--ink)}
+#onboarding::backdrop {background:#14182766;backdrop-filter:blur(5px)}
+#intro-form,#intro-form label {display:grid;gap:8px}
+#intro-form {gap:14px}
+#intro-form h2 {margin:0}
+#intro-form input,#intro-form select,#skip-intro {background:var(--control);border:1px solid var(--line);color:var(--ink);padding:11px;border-radius:13px;font-size:16px}

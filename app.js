@@ -17,15 +17,19 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const isLight = value === 'light';
     document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
     theme.value = isLight ? 'light' : 'dark';
-    const background = isLight ? '#f4f4f2' : '#090909';
+    const background = isLight ? '#edf2ff' : '#191c30';
     $('meta[name="theme-color"]').content = background;
     try {
-      tg?.setHeaderColor(isLight ? '#f4f4f2' : '#242424');
+      tg?.setHeaderColor(background);
       tg?.setBackgroundColor(background);
       tg?.setBottomBarColor?.(background);
     } catch {}
   }
   applyTheme(document.documentElement.dataset.theme);
+  $('#quick-theme').onclick = () => {
+    theme.value = theme.value === 'light' ? 'dark' : 'light';
+    theme.dispatchEvent(new Event('change'));
+  };
   theme.addEventListener('change', () => {
     applyTheme(theme.value);
     try { localStorage.setItem('lumi:theme', theme.value); }
@@ -117,6 +121,8 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const {name = '', city = ''} = storage.read('profile', {});
     const displayName = name || tg?.initDataUnsafe?.user?.first_name || '';
     $('#profile-display-name').value = displayName;
+    $('#profile-age').value = storage.read('profile', {}).age || '';
+    $('#home-title').textContent = displayName ? 'Привет, ' + displayName : 'Привет, я Lumi';
     $('#profile-city').value = city;
     $('#profile-name').textContent = displayName || 'Твой профиль';
     $('#profile-initial').textContent = (Array.from(displayName)[0] || 'L').toLocaleUpperCase('ru-RU');
@@ -126,7 +132,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   profileForm.addEventListener('submit', event => {
     event.preventDefault();
     try {
-      storage.write('profile', {name: $('#profile-display-name').value.trim(), city: $('#profile-city').value.trim()});
+      storage.write('profile', {name: $('#profile-display-name').value.trim(), age: $('#profile-age').value, city: $('#profile-city').value.trim()});
       renderProfile();
       toast('Профиль сохранён');
     } catch { toast('Не удалось сохранить профиль на устройстве'); }
@@ -157,6 +163,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       .then(result => result.ok ? result.json() : null)
       .then(status => {
         if (status) novaAvailable = status.novaAvailable === true;
+        $('#intro-form [value="lumi-nova"]').disabled = !novaAvailable;
         novaOption.hidden = !novaAvailable && selectedModel !== 'lumi-nova';
         novaOption.querySelector('input').disabled = !novaAvailable;
       })
@@ -1443,5 +1450,28 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     else if (modelPicker.open) modelPicker.close();
     else if (menu.open) menu.close();
     else goBack();
+  });
+  const intro = $('#onboarding');
+  const introForm = $('#intro-form');
+  if (!storage.read('profile', null) && !storage.read('introSeen', false)) {
+    introForm.elements.name.value = tg?.initDataUnsafe?.user?.first_name || '';
+    introForm.elements.model.value = selectedModel === 'lumi-nova' ? 'lumi-flash' : selectedModel;
+    checkNova();
+    intro.showModal();
+  }
+  $('#skip-intro').onclick = () => intro.close();
+  intro.addEventListener('close', () => { try { storage.write('introSeen', true); } catch {} });
+  introForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = introForm.elements.name.value.trim();
+    if (!name) { introForm.elements.name.value = ''; introForm.reportValidity(); return; }
+    try {
+      storage.write('profile', {name, age: introForm.elements.age.value, city: ''});
+      selectedModel = introForm.elements.model.value;
+      storage.write('selectedModelV2', selectedModel);
+      renderProfile();
+      renderModel();
+      intro.close();
+    } catch { toast('Не удалось сохранить профиль на устройстве'); }
   });
 })();
