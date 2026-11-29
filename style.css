@@ -745,3 +745,21 @@ main:has(#home.active) {background:radial-gradient(ellipse at 100% 16%,var(--was
 #intro-form {gap:14px}
 #intro-form h2 {margin:0}
 #intro-form input,#intro-form select,#skip-intro {background:var(--control);border:1px solid var(--line);color:var(--ink);padding:11px;border-radius:13px;font-size:16px}
+
+/* Air landing composition */
+#home.active {display:flex;min-height:100%;flex-direction:column;max-width:540px;padding-bottom:clamp(14px,3vh,30px)}
+.air-heading strong {font-size:20px;letter-spacing:.12em}
+.air-heading .icon-button {border-radius:50%;width:44px;height:44px}
+#home .home-hero {flex:1;align-content:center;padding:12px 0 18px}
+.air-portrait {width:min(100%,330px);height:clamp(150px,32svh,305px);display:grid;place-items:center}
+.air-portrait img {width:auto;height:100%;max-width:100%;object-fit:contain;mask-image:radial-gradient(ellipse closest-side,#000 70%,transparent 100%);animation:air-float 5s ease-in-out infinite}
+#home .home-hero h1 {font-size:clamp(25px,6.2vw,38px);margin-top:8px}
+#home .home-hero p {margin:6px 0 0}
+#home .group-card {margin:0 0 12px}
+#home .group-row,.air-ask,.bottom-nav {background:color-mix(in srgb,var(--card) 78%,transparent);backdrop-filter:blur(14px)}
+#home .group-row {min-height:clamp(76px,12svh,108px)}
+#home .row-icon {background:transparent}
+#home .row-icon svg {width:24px;height:24px}
+.air-ask {justify-content:center;min-height:54px;color:var(--action);border:1px solid var(--line);font-size:17px;gap:10px}
+.bottom-nav {grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(prefers-reduced-motion:reduce){.air-portrait img{animation:none}}

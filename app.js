@@ -198,7 +198,9 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (event.target === modelPicker) modelPicker.close();
   });
   const menuButton = $('#open-menu');
-  menuButton.addEventListener('click', () => { recentList($('#recent-chats'), 12); menu.showModal(); });
+  function openHistoryMenu() { recentList($('#recent-chats'), 12); menu.showModal(); }
+  menuButton.addEventListener('click', openHistoryMenu);
+  $('#home-history').addEventListener('click', openHistoryMenu);
   $('#close-menu').addEventListener('click', () => menu.close());
   menu.addEventListener('click', event => {
     if (event.target === menu && event.clientX > menu.getBoundingClientRect().right) menu.close();

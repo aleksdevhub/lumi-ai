@@ -6,7 +6,8 @@
   <title>LUMI — личный ассистент</title>
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
   <script>try { const saved = localStorage.getItem('lumi:theme'); document.documentElement.dataset.theme = saved || (window.Telegram?.WebApp?.initData ? Telegram.WebApp.colorScheme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}</script>
-  <link rel="stylesheet" href="style.css?v=air-launch-2">
+  <link rel="stylesheet" href="style.css?v=air-fonarik-3">
+<link rel="apple-touch-icon" href="assets/fonarik-air.png">
 </head>
 <body><div class="app-shell">
   <header class="topbar" hidden>
@@ -18,26 +19,10 @@
   </header>
   <main>
     <section class="view active" id="home" aria-labelledby="home-title">
-      <div class="air-heading"><strong>lumi.</strong><button type="button" class="icon-button" id="quick-theme" aria-label="Переключить тему"><span data-icon="sun"></span></button></div>
-      <div class="home-hero">
-        <div class="lumi-mascot home-mascot" role="img" aria-label="Маскот Lumi — робот Фонарик">
-              <span class="mascot-antenna" aria-hidden="true"></span>
-              <span class="mascot-face" aria-hidden="true"><i></i><i></i><b></b></span>
-            </div>
-        <h1 id="home-title">Привет, я Lumi</h1>
-        <p>Чем помочь сегодня?</p>
-        <div class="home-actions">
-          <button type="button" class="home-chat" data-open="chat"><span data-icon="chat"></span>Начать чат</button>
-          <button type="button" class="home-install" data-home-shortcut><span data-icon="shortcut"></span><span data-shortcut-label>На главный экран</span></button>
-        </div>
-      </div>
-      <h2 class="group-title">Быстрый доступ</h2>
-      <div class="group-card">
-        <button type="button" class="group-row" data-open="day"><span class="row-icon" data-icon="calendar"></span><span class="row-label"><strong>Мой день</strong><small>Собери планы и отмечай дела</small></span><span class="row-chevron" aria-hidden="true">›</span></button>
-        <button type="button" class="group-row" data-open="news"><span class="row-icon" data-icon="news"></span><span class="row-label"><strong>Свежие новости</strong><small>Главное из открытых источников</small></span><span class="row-chevron" aria-hidden="true">›</span></button>
-        <button type="button" class="group-row" data-open="weather"><span class="row-icon" data-icon="sun"></span><span class="row-label"><strong>Погода</strong><small>Прогноз рядом с тобой</small></span><span class="row-chevron" aria-hidden="true">›</span></button>
-      </div>
-      <button type="button" class="all-tools" data-open="services"><span data-icon="grid"></span>Все инструменты<span class="row-chevron" aria-hidden="true">›</span></button>
+      <div class="air-heading"><button class="icon-button" id="home-history" aria-label="Недавние чаты" aria-haspopup="dialog"><span data-icon="history"></span></button><strong>LUMI</strong><button type="button" class="icon-button" id="quick-theme" aria-label="Переключить тему"><span data-icon="sun"></span></button></div>
+      <div class="home-hero"><div class="air-portrait"><img src="assets/fonarik-air.png" alt="Фонарик, маскот LUMI"></div><h1 id="home-title">Привет, я Lumi</h1><p>Чем помочь?</p></div>
+      <div class="group-card" aria-label="Быстрые команды"><button class="group-row" data-open="weather"><span class="row-icon" data-icon="sun"></span><strong>Погода</strong></button><button class="group-row" data-open="maps"><span class="row-icon" data-icon="map"></span><strong>Карты</strong></button><button class="group-row" data-open="news"><span class="row-icon" data-icon="news"></span><strong>Новости</strong></button></div>
+      <button class="home-chat air-ask" data-open="chat"><span data-icon="spark"></span>Спросить LUMI</button>
     </section>
     <section class="view" id="chat" aria-label="Чат">
       <div id="chat-scroll">
@@ -76,9 +61,8 @@
       </form>
     </section>
     <section class="view subview" id="services">
-      <button class="back" data-back>← <span>Назад</span></button>
       <div class="view-head"><h2>Инструменты</h2></div>
-      <div class="tool-grid">
+      <div class="tool-grid"><button class="panel tool-card" data-open="day"><span data-icon="calendar"></span><strong>Мой день</strong><small>Планы и дела</small></button>
         <button class="panel tool-card" data-open="weather"><span data-icon="sun"></span><strong>Погода</strong><small>Прогноз рядом</small></button>
         <button class="panel tool-card" data-open="maps"><span data-icon="map"></span><strong>Карты</strong><small>Адреса и места</small></button>
         <button class="panel tool-card" data-open="notes"><span data-icon="note"></span><strong>Заметки</strong><small>Мысли и ссылки</small></button>
@@ -215,6 +199,7 @@
     <nav class="bottom-nav" aria-label="Разделы LUMI">
       <button type="button" class="tab active" data-tab="home" aria-current="page"><span data-icon="home"></span>Главная</button>
       <button type="button" class="tab" data-tab="chat"><span data-icon="chat"></span>Чат</button>
+      <button type="button" class="tab" data-tab="services"><span data-icon="grid"></span>Команды</button>
       <button type="button" class="tab" data-tab="settings"><span data-icon="settings"></span>Настройки</button>
       <button type="button" class="tab" data-tab="profile"><span data-icon="user"></span>Профиль</button>
     </nav>
@@ -271,4 +256,4 @@
     <button type="button" class="new-chat" data-new-chat>＋ Новый чат</button>
     <h3 class="recent-heading"><button type="button" data-open="history">Недавние чаты <span aria-hidden="true">›</span></button></h3><div id="recent-chats"></div>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=air-launch-2"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=air-fonarik-3"></script></body></html>
