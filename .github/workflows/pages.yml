@@ -18,6 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare 640x360 bot cover
+        run: |
+          python3 -m pip install --user Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          with Image.open('assets/welcome.png') as image:
+              image.convert('RGB').resize((640, 360), Image.Resampling.LANCZOS).save('assets/welcome-640x360.png')
+          PY
       - uses: actions/configure-pages@v5
         with:
           enablement: true
