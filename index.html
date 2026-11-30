@@ -6,7 +6,8 @@
   <title>LUMI — личный ассистент</title>
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('lumi:theme') || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }</script>
-  <link rel="stylesheet" href="style.css?v=warm-sidebar-1">
+  <link rel="stylesheet" href="style.css?v=editorial-1">
+  <link rel="stylesheet" href="editorial.css?v=1">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
 </head>
 <body><div class="app-shell">
@@ -17,22 +18,39 @@
     </button>
     <button type="button" class="icon-button" data-new-chat aria-label="Новый чат" title="Новый чат">＋</button>
   </header>
+  <header class="editorial-header">
+    <div class="editorial-brand"><strong>LUMI<span>.</span></strong><span class="connection-label"><i></i><span id="connection-label">Online</span></span></div>
+    <div class="editorial-actions">
+      <button type="button" class="icon-button" id="home-history" aria-label="Недавние чаты" aria-haspopup="dialog"><span data-icon="history"></span></button>
+      <button type="button" class="icon-button" id="quick-theme" aria-label="Переключить тему"><span data-icon="moon"></span></button>
+    </div>
+  </header>
   <main>
     <section class="view active" id="home" aria-labelledby="home-title">
-      <div class="air-heading"><button class="icon-button" id="home-history" aria-label="Недавние чаты" aria-haspopup="dialog"><span data-icon="history"></span></button><strong>LUMI</strong><button type="button" class="icon-button" id="quick-theme" aria-label="Переключить тему"><span data-icon="sun"></span></button></div>
-      <div class="home-hero"><div class="air-portrait"><img src="assets/fonarik-air.png" alt="Фонарик, маскот LUMI"></div><h1 id="home-title">Привет, я Lumi</h1><p>Чем помочь?</p></div>
-      <div class="group-card" aria-label="Быстрые команды"><button class="group-row" data-open="weather"><span class="row-icon" data-icon="sun"></span><strong>Погода</strong></button><button class="group-row" data-open="maps"><span class="row-icon" data-icon="map"></span><strong>Карты</strong></button><button class="group-row" data-open="news"><span class="row-icon" data-icon="news"></span><strong>Новости</strong></button></div>
-      <button class="home-chat air-ask" data-open="chat"><span data-icon="spark"></span>Спросить LUMI</button>
+      <div class="editorial-hero">
+        <div class="mascot-medallion"><img src="assets/lumi-mascot.svg" alt="Маскот LUMI"></div>
+        <p class="editorial-kicker" id="home-salutation"></p>
+        <h1 id="home-title">Привет, я Lumi</h1><p class="hero-question">Чем займёмся?</p>
+      </div>
+      <button type="button" class="weather-strip" data-open="weather"><span data-icon="weather"></span><strong id="home-weather-place">Погода</strong><span id="home-weather-status">Прогноз рядом</span><span class="forward-icon" data-icon="forward"></span></button>
+      <section class="quick-access" aria-labelledby="quick-title">
+        <div class="editorial-section-head"><h2 id="quick-title">Быстрый доступ</h2><span id="home-date"></span></div>
+        <div class="quick-grid">
+          <button type="button" class="quick-card quick-news" data-open="news"><span class="news-badge" id="home-news-count" hidden></span><span class="quick-icon" data-icon="news"></span><span class="quick-copy"><strong>Новости</strong><small>Главное за сегодня</small></span><span class="forward-icon" data-icon="forward"></span></button>
+          <button type="button" class="quick-card quick-maps" data-open="maps"><span class="quick-icon" data-icon="map"></span><span class="quick-copy"><strong>Карты</strong><small>Куда отправимся?</small></span><span class="forward-icon" data-icon="forward"></span></button>
+          <button type="button" class="quick-card quick-weather" data-open="weather"><span class="quick-icon" data-icon="sun"></span><span class="quick-copy"><strong id="home-temperature">—°</strong><small id="home-feels">Узнать погоду</small></span></button>
+        </div>
+      </section>
+      <section class="home-prompts" aria-labelledby="prompt-title"><h2 id="prompt-title">Может, спросить?</h2><div class="home-prompt-list">
+        <button type="button" data-home-prompt="Предложи идеи для ужина">Идеи для ужина</button><button type="button" data-home-prompt="Помоги составить план на день">Составить план</button><button type="button" data-home-prompt="Помоги улучшить текст: ">Улучшить текст</button>
+      </div></section>
     </section>
     <section class="view" id="chat" aria-label="Чат">
       <div id="chat-scroll">
         <div id="welcome">
           <div class="chat-greeting">
             <div><h1>Привет, я Lumi</h1><p>С чего начнём?</p></div>
-            <div class="lumi-mascot" role="img" aria-label="Маскот Lumi — робот Фонарик">
-              <span class="mascot-antenna" aria-hidden="true"></span>
-              <span class="mascot-face" aria-hidden="true"><i></i><i></i><b></b></span>
-            </div>
+            <img class="chat-editorial-mascot" src="assets/lumi-mascot.svg" alt="Маскот LUMI">
           </div>
           <div class="suggestions">
             <button data-prompt="Помоги составить план на день. "><span data-icon="calendar"></span>Составить план</button>
@@ -95,6 +113,7 @@
       <div class="view-head"><h2>Настройки</h2></div>
       <div class="panel-stack">
         <div class="group-card settings-appearance">
+          <button type="button" class="group-row" data-open="services"><span class="row-icon" data-icon="grid"></span><span class="row-label">Инструменты</span><span class="row-chevron" aria-hidden="true">›</span></button>
           <button type="button" class="group-row" data-home-shortcut>
             <span class="row-icon" data-icon="shortcut"></span><span class="row-label" data-shortcut-label>Добавить на главный экран</span><span class="row-chevron" aria-hidden="true">›</span>
           </button>
@@ -193,13 +212,19 @@
       </div>
     </section>
     <section class="view subview" id="history"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Недавние чаты</h2><button class="new-chat" data-new-chat>＋ Новый чат</button></div><div id="history-list" class="entries"></div><button id="clear-history" class="text-button">Очистить чаты на устройстве</button></section>
-    <section class="view subview" id="news"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Новости</h2><p>Открытая новостная лента.</p></div><div id="news-list" class="entries"><div class="empty">Проверяю доступность источника…</div></div><div class="fineprint">Заголовки из открытых новостных лент.</div></section>
+    <section class="view" id="news" aria-labelledby="news-title">
+      <div class="digest-heading"><p class="editorial-kicker">Ваш дайджест</p><div class="digest-title-row"><h1 id="news-title">Главное.<br><em>Без лишнего.</em></h1><span id="digest-date"></span></div></div>
+      <div class="digest-filters" aria-label="Категории новостей">
+        <button type="button" data-category="all" aria-pressed="true">Все</button><button type="button" data-category="world" aria-pressed="false">Мир</button><button type="button" data-category="technology" aria-pressed="false">Технологии</button><button type="button" data-category="sport" aria-pressed="false">Спорт</button><button type="button" data-category="culture" aria-pressed="false">Культура</button>
+      </div>
+      <div id="news-list" class="digest-list" aria-busy="false"></div>
+    </section>
   </main>
   <footer class="dock">
     <nav class="bottom-nav" aria-label="Разделы LUMI">
       <button type="button" class="tab active" data-tab="home" aria-current="page"><span data-icon="home"></span>Главная</button>
       <button type="button" class="tab" data-tab="chat"><span data-icon="chat"></span>Чат</button>
-      <button type="button" class="tab" data-tab="services"><span data-icon="grid"></span>Команды</button>
+      <button type="button" class="tab" data-tab="news"><span data-icon="news"></span>Новости</button>
       <button type="button" class="tab" data-tab="settings"><span data-icon="settings"></span>Настройки</button>
       <button type="button" class="tab" data-tab="profile"><span data-icon="user"></span>Профиль</button>
     </nav>
@@ -259,4 +284,4 @@
     <div id="recent-chats" aria-live="polite"></div>
     <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span id="sidebar-profile-name">Твой профиль</span><span class="sidebar-profile-arrow" aria-hidden="true">›</span></button>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=warm-sidebar-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=editorial-1"></script></body></html>

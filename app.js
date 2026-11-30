@@ -6,6 +6,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
   const API_ENDPOINT=window.LUMI_API_URL||'';
   const iconPaths={shortcut:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 12h8m-4-4v8"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2.2 2.2m9.6 9.6L19 19M5 19l2.2-2.2m9.6-9.6L19 5"/><circle cx="12" cy="12" r="7"/>',home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 4a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3L19 5"/>',map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/>',note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/>',news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',send:'<path d="M12 19V5m-7 7 7-7 7 7"/>',arrow:'<path d="M7 17 17 7M7 7h10v10"/>',spark:'<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>'};
+  Object.assign(iconPaths, {
+    moon: '<path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/>',
+    weather: '<path d="M7 18h11a4 4 0 0 0 0-8h-1.5a5 5 0 0 0-9.6 1.1A3.5 3.5 0 0 0 7 18Z"/>',
+    forward: '<path d="M4 12h15m-5-5 5 5-5 5"/>',
+    bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+  });
   function svgIcon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]||iconPaths.spark}</svg>`}
   function setIcon(el,name){if(el)el.innerHTML=svgIcon(name)}
   $$('[data-icon]').forEach(element => setIcon(element, element.dataset.icon));
@@ -17,6 +23,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const isLight = value === 'light';
     document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
     theme.value = isLight ? 'light' : 'dark';
+    setIcon($('#quick-theme span'), isLight ? 'moon' : 'sun');
     const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     $('meta[name="theme-color"]').content = background;
     try {
@@ -68,7 +75,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       const matches = !query || title.toLocaleLowerCase('ru-RU').includes(query) || ms.some(message => String(message.text || '').toLocaleLowerCase('ru-RU').includes(query));
       return {id, title, at: ms.at(-1)?.at || 0, matches};
     }).filter(item => item.matches).sort((a,b) => b.at - a.at);
-    const visibleRows = rows.slice(0, limit);
+    const visibleRows = query ? rows : rows.slice(0, limit);
     let lastDate = '';
     for (const item of visibleRows) {
       if (container.id === 'recent-chats') {
@@ -135,6 +142,23 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   }
   $$('[data-new-chat]').forEach(button => button.onclick = () => openDialog(dialogMessages(dialogId).length || input.value || draftPhoto ? uid() : dialogId));
   const date = new Date();
+  function refreshEditorialDate() {
+    const now = new Date();
+    const hour = now.getHours();
+    $('#home-salutation').textContent = hour < 6 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер';
+    const calendar = {day: 'numeric', month: 'long'};
+    $('#home-date').textContent = 'Сегодня, ' + now.toLocaleDateString('ru-RU', calendar);
+    $('#digest-date').textContent = now.toLocaleDateString('ru-RU', {...calendar, weekday: 'long'});
+  }
+  function updateConnectionLabel() {
+    const label = $('#connection-label');
+    label.textContent = navigator.onLine ? 'Online' : 'Offline';
+    label.toggleAttribute('data-offline', !navigator.onLine);
+  }
+  refreshEditorialDate();
+  updateConnectionLabel();
+  window.addEventListener('online', updateConnectionLabel);
+  window.addEventListener('offline', updateConnectionLabel);
   $('#day-long-date').textContent = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(date).toUpperCase();
   const profileForm = $('#profile-form');
   const telegramId = tg?.initDataUnsafe?.user?.id;
@@ -168,14 +192,22 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   });
   renderProfile();
   const viewport = window.visualViewport;
+  let restingHeight = 0;
+  let restingWidth = 0;
   function fitViewport() {
-    if (viewport && viewport.scale === 1) {
-      document.documentElement.style.setProperty('--visible-height', viewport.height + 'px');
-      const expandedHeight = Math.max(window.innerHeight, tg?.viewportStableHeight || 0);
-      $('.app-shell').classList.toggle('keyboard-open', expandedHeight - viewport.height > 120);
-    }
+    if (viewport && viewport.scale !== 1) return;
+    const height = viewport?.height || window.innerHeight;
+    const editing = document.activeElement?.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="file"])');
+    if (!editing || restingWidth !== window.innerWidth) restingHeight = height;
+    restingWidth = window.innerWidth;
+    const expandedHeight = Math.max(restingHeight, window.innerHeight, tg?.viewportStableHeight || 0);
+    document.documentElement.style.setProperty('--visible-height', height + 'px');
+    $('.app-shell').classList.toggle('keyboard-open', Boolean(editing && expandedHeight - height > 120));
   }
   viewport?.addEventListener('resize', fitViewport);
+  window.addEventListener('resize', fitViewport);
+  document.addEventListener('focusin', fitViewport);
+  document.addEventListener('focusout', () => requestAnimationFrame(fitViewport));
   fitViewport();
   const menu = $('#menu');
   const modelPicker = $('#model-picker');
@@ -228,10 +260,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   });
   const menuButton = $('#open-menu');
   function openHistoryMenu() {
+    this.setAttribute('aria-expanded', 'true');
     $('#recent-search').value = '';
     $('#clear-recent-search').hidden = true;
     recentList($('#recent-chats'), 12);
     menu.showModal();
+    tg?.BackButton?.show();
   }
   menuButton.addEventListener('click', openHistoryMenu);
   $('#home-history').addEventListener('click', openHistoryMenu);
@@ -246,7 +280,10 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     recentList($('#recent-chats'), 12);
     $('#recent-search').focus();
   });
-  menu.addEventListener('close', () => { menuButton.focus(); });
+  menu.addEventListener('close', () => {
+    for (const trigger of [menuButton, $('#home-history')]) trigger.setAttribute('aria-expanded', 'false');
+    if (current === activeTab) tg?.BackButton?.hide();
+  });
   menu.addEventListener('click', event => {
     if (event.target === menu && event.clientX > menu.getBoundingClientRect().right) menu.close();
   });
@@ -266,6 +303,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       backStack.push(current);
     }
     current = id;
+    refreshEditorialDate();
     topbar.hidden = id !== 'chat';
     $$('.view').forEach(view => view.classList.toggle('active', view.id === id));
     tabs.forEach(tab => {
@@ -281,6 +319,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (id === 'notes') renderNotes();
     if (id === 'day') renderTasks();
     if (id === 'news') loadNews();
+    if (id === 'home') loadNews('all', {quiet: true});
     if (id === 'personality') renderPersonality();
     if (id === 'daily') loadDailySettings();
     if (isTab) tg?.BackButton?.hide();
@@ -504,6 +543,14 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     input.style.height = Math.min(input.scrollHeight, 120) + 'px';
   }
   input.addEventListener('input', resizeInput);
+  function promptInChat(text) {
+    show('chat');
+    if (input.disabled) return toast('Дождись ответа или открой новый чат.');
+    input.value = input.value.trim() ? input.value + '\n' + text : text;
+    resizeInput();
+    input.focus({preventScroll: true});
+  }
+  $$('[data-home-prompt]').forEach(button => button.addEventListener('click', () => promptInChat(button.dataset.homePrompt)));
   $$('.suggestions [data-prompt]').forEach(button => button.addEventListener('click', () => {
     input.value = button.dataset.prompt;
     input.focus();
@@ -1430,29 +1477,188 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   };
   $('#map-form').addEventListener('submit',e=>{e.preventDefault();const q=$('#map-query').value.trim();if(q)window.open('https://yandex.ru/maps/?text='+encodeURIComponent(q),'_blank','noopener');});
   $$('[data-map]').forEach(b=>b.addEventListener('click',()=>window.open('https://yandex.ru/maps/?text='+encodeURIComponent(b.dataset.map+' рядом'),'_blank','noopener')));
-  $('#locate').addEventListener('click',()=>{if(!navigator.geolocation){toast('Геопозиция не поддерживается');return;}$('#weather-place').textContent='Определяю местоположение…';navigator.geolocation.getCurrentPosition(async p=>{try{const {latitude,longitude}=p.coords;const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`);if(!r.ok)throw Error();const d=await r.json(),c=d.current;$('#temperature').textContent=Math.round(c.temperature_2m)+'°';$('#weather-place').textContent='Рядом с тобой';$('#weather-detail').textContent=`Ощущается как ${Math.round(c.apparent_temperature)}° · сегодня ${Math.round(d.daily.temperature_2m_min[0])}° / ${Math.round(d.daily.temperature_2m_max[0])}°`;$('#weather-icon').textContent=c.weather_code===0?'☼':c.weather_code<60?'◒':'☂';}catch{$('#weather-place').textContent='Прогноз временно недоступен';toast('Не удалось загрузить погоду')}},()=>{$('#weather-place').textContent='Нет доступа к геопозиции';toast('Разреши доступ к геопозиции в браузере')},{timeout:10000});});
-  let lastNewsLoad=0, loadingNews=false;
-  async function loadNews() {
-    if(loadingNews || Date.now()-lastNewsLoad<300000) return;
-    loadingNews=true;
-    const list=$('#news-list');
+  const locateButton = $('#locate');
+  locateButton.addEventListener('click', async () => {
+    locateButton.disabled = true;
+    $('#weather-place').textContent = 'Определяю местоположение…';
     try {
-      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const res=await fetch(API_ENDPOINT.replace(/\/$/,'')+'/news?timeZone='+encodeURIComponent(zone));
-      if(!res.ok) throw Error();
-      const {items}=await res.json();
-      const links=items.map(item=>{
-        const link=document.createElement('a');
-        link.className='news-entry';link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
-        const row=document.createElement('div');row.className='entry';
-        const title=document.createElement('strong');title.textContent=item.title;
-        const date=document.createElement('small');date.textContent=new URL(item.url).hostname+' · '+new Date(item.date).toLocaleString('ru-RU');
-        row.append(title,date);link.append(row);return link;
+      const coords = await getWeatherPosition();
+      if (!coords) {
+        $('#weather-place').textContent = 'Нет доступа к геопозиции';
+        return;
+      }
+      const params = new URLSearchParams({
+        ...coords, current: 'temperature_2m,apparent_temperature,weather_code',
+        daily: 'temperature_2m_max,temperature_2m_min', timezone: 'auto',
       });
-      list.replaceChildren(...links);lastNewsLoad=Date.now();
-    } catch {list.textContent='Не удалось обновить ленту. Открой раздел чуть позже.';}
-    finally {loadingNews=false;}
+      const response = await fetch('https://api.open-meteo.com/v1/forecast?' + params);
+      if (!response.ok) throw Error();
+      const {current: weather, daily} = await response.json();
+      const degrees = value => Math.round(value) + '°';
+      const temperature = degrees(weather.temperature_2m);
+      const feels = degrees(weather.apparent_temperature);
+      const [, symbol, condition] = conditions.find(([limit]) => weather.weather_code <= limit);
+      $('#temperature').textContent = temperature;
+      $('#weather-place').textContent = 'Рядом с тобой';
+      $('#weather-detail').textContent = condition + ' · Ощущается как ' + feels + ' · ' + degrees(daily.temperature_2m_min[0]) + ' / ' + degrees(daily.temperature_2m_max[0]);
+      $('#weather-icon').textContent = symbol;
+      $('#home-weather-place').textContent = 'Рядом с тобой';
+      $('#home-weather-status').textContent = temperature + ', ' + condition.toLocaleLowerCase('ru-RU');
+      $('#home-temperature').textContent = temperature;
+      $('#home-feels').textContent = 'Ощущается как ' + feels;
+    } catch {
+      $('#weather-place').textContent = 'Прогноз временно недоступен';
+    } finally { locateButton.disabled = false; }
+  });
+  const newsTopics = {world: 'Мир', technology: 'Технологии', sport: 'Спорт', culture: 'Культура'};
+  const newsCache = new Map(), newsRequests = new Map(), newsSummaries = new Map();
+  const relativeTime = new Intl.RelativeTimeFormat('ru', {numeric: 'auto'});
+  const newsList = $('#news-list');
+  let newsCategory = 'all';
+  function fetchNews(category) {
+    const cached = newsCache.get(category);
+    if (cached && Date.now() - cached.at < 300000) return Promise.resolve(cached.items);
+    if (newsRequests.has(category)) return newsRequests.get(category);
+    const params = new URLSearchParams({category, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone});
+    const request = fetch(API_ENDPOINT.replace(/\/$/, '') + '/news?' + params)
+      .then(async response => {
+        if (!response.ok) throw Error('Источник временно недоступен.');
+        const data = await response.json();
+        if (category !== 'all' && category !== 'world' && data.category !== category) throw Error('Категории пока недоступны на сервере.');
+        const items = data.items.flatMap(item => {
+          try {
+            const url = new URL(item.url);
+            if (url.protocol !== 'https:' || typeof item.title !== 'string' || !Number.isFinite(Date.parse(item.date))) return [];
+            const topic = Object.hasOwn(newsTopics, item.topic) ? item.topic : 'world';
+            return category === 'all' || topic === category ? [{...item, topic, url: url.href}] : [];
+          } catch { return []; }
+        });
+        newsCache.set(category, {at: Date.now(), items});
+        return items;
+      })
+      .finally(() => newsRequests.delete(category));
+    newsRequests.set(category, request);
+    return request;
   }
+  function newsTime(date) {
+    const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(date)) / 60000));
+    if (minutes < 60) return relativeTime.format(-minutes, 'minute');
+    if (minutes < 1440) return relativeTime.format(-Math.floor(minutes / 60), 'hour');
+    return new Date(date).toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'});
+  }
+  function newsNode(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content) node.textContent = content;
+    return node;
+  }
+  async function summarizeNews(item) {
+    if (newsSummaries.has(item.url)) return newsSummaries.get(item.url);
+    if (!tg?.initData) throw Error('Открой LUMI в Telegram, чтобы получить пересказ.');
+    const response = await fetch(API_ENDPOINT.replace(/\/$/, '') + '/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        initData: tg.initData, model: selectedModel, personality: readPersonality(),
+        messages: [{role: 'user', text: 'Прочитай статью по ссылке и кратко перескажи её по-русски в 2–3 предложениях. Если статья недоступна, сообщи об этом и не выдумывай подробности.\n' + item.url}],
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.reply?.trim()) throw Error(data.error || 'Пересказ временно недоступен.');
+    newsSummaries.set(item.url, data.reply);
+    return data.reply;
+  }
+  function newsCard(item, index) {
+    const card = newsNode('article', 'digest-card');
+    const body = newsNode('div', 'digest-body');
+    const art = newsNode('div', 'digest-art');
+    art.setAttribute('aria-hidden', 'true');
+    art.append(newsNode('b', '', String(index + 1).padStart(2, '0')));
+    const artIcon = newsNode('span');
+    setIcon(artIcon, index % 2 ? 'sun' : 'bookmark');
+    art.append(artIcon);
+    const copy = newsNode('div', 'digest-copy');
+    const meta = newsNode('div', 'digest-meta');
+    meta.append(newsNode('b', '', newsTopics[item.topic]), newsNode('span', '', newsTime(item.date)));
+    const title = newsNode('h2');
+    const link = newsNode('a', '', item.title);
+    link.href = item.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    title.append(link);
+    const action = newsNode('button', 'digest-action', 'Пересказать ✦');
+    action.type = 'button';
+    action.setAttribute('aria-expanded', 'false');
+    const panel = newsNode('div', 'digest-summary');
+    panel.hidden = true;
+    const label = newsNode('p', 'editorial-kicker', 'Lumi коротко');
+    const mascot = newsNode('img');
+    mascot.src = 'assets/lumi-mascot.svg';
+    mascot.alt = '';
+    label.prepend(mascot);
+    const summary = newsNode('p');
+    summary.setAttribute('role', 'status');
+    const discuss = newsNode('button', 'digest-action', 'Обсудить →');
+    discuss.type = 'button';
+    discuss.hidden = true;
+    discuss.onclick = () => promptInChat('Давай обсудим новость «' + item.title + '»\n' + item.url);
+    panel.append(label, summary, discuss);
+    action.onclick = async () => {
+      panel.hidden = !panel.hidden;
+      action.setAttribute('aria-expanded', String(!panel.hidden));
+      action.textContent = panel.hidden ? 'Пересказать ✦' : 'Свернуть';
+      if (panel.hidden) return;
+      action.disabled = true;
+      summary.textContent = 'Готовлю пересказ…';
+      try {
+        summary.textContent = await summarizeNews(item);
+        discuss.hidden = false;
+      } catch (error) {
+        summary.textContent = error.message || 'Пересказ временно недоступен.';
+      } finally { action.disabled = false; }
+    };
+    copy.append(meta, title, action);
+    body.append(art, copy);
+    card.append(body, panel);
+    return card;
+  }
+  async function loadNews(category = newsCategory, {quiet = false} = {}) {
+    if (!quiet) {
+      newsList.setAttribute('aria-busy', 'true');
+      newsList.replaceChildren(newsNode('p', 'empty', 'Загружаю новости…'));
+    }
+    try {
+      const items = await fetchNews(category);
+      if (category === 'all') {
+        const badge = $('#home-news-count');
+        const today = new Date().toDateString();
+        const count = items.filter(item => new Date(item.date).toDateString() === today).length;
+        badge.hidden = count === 0;
+        badge.textContent = count + ' за сегодня';
+      }
+      if (!quiet && newsCategory === category) {
+        newsList.replaceChildren(...(items.length ? items.map(newsCard) : [newsNode('p', 'empty', 'В этой категории пока нет свежих новостей.')]));
+      }
+    } catch (error) {
+      if (!quiet && newsCategory === category) {
+        const retry = newsNode('button', 'digest-action', 'Обновить ленту');
+        retry.type = 'button';
+        retry.onclick = () => loadNews(category);
+        const message = error.message === 'Категории пока недоступны на сервере.' ? error.message : 'Не удалось загрузить новости.';
+        newsList.replaceChildren(newsNode('p', 'empty', message), retry);
+      }
+    } finally {
+      if (!quiet && newsCategory === category) newsList.setAttribute('aria-busy', 'false');
+    }
+  }
+  const filters = $$('[data-category]');
+  for (const button of filters) button.onclick = () => {
+    if (newsCategory === button.dataset.category) return;
+    newsCategory = button.dataset.category;
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter === button));
+    loadNews();
+  };
+  loadNews('all', {quiet: true});
   const shortcutButtons = $$('[data-home-shortcut]');
   const shortcutSupported = tg?.initData && tg?.isVersionAtLeast?.('8.0') && typeof tg.addToHomeScreen === 'function';
   let shortcutStatus = shortcutSupported ? 'unknown' : 'unsupported';

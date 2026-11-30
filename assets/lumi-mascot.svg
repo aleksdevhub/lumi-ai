@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="104" viewBox="0 0 128 104">
+  <defs>
+    <linearGradient id="shell" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff5df"/><stop offset=".48" stop-color="#e0cba6"/><stop offset="1" stop-color="#8f7756"/></linearGradient>
+    <linearGradient id="glass" x2=".3" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#403931"/><stop offset="1" stop-color="#171714"/></linearGradient>
+    <linearGradient id="ear" x2="1" y2=".6" gradientUnits="objectBoundingBox"><stop stop-color="#f8a571"/><stop offset="1" stop-color="#a74e35"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <ellipse cx="64" cy="90" rx="38" ry="5" fill="#816744" opacity=".23" filter="url(#shadow)"/>
+  <ellipse cx="111" cy="51" rx="8" ry="20" fill="#916f54"/>
+  <path d="M66 10c26 0 48 10 51 35 4 28-14 43-43 45-27 2-53-5-58-34C10 27 35 11 66 10Z" fill="url(#shell)" stroke="#e9dcc4" stroke-width="1.5"/>
+  <path d="M69 23c23-2 41 5 43 23l1 11c0 17-11 24-32 26l-12 1c-22 0-33-10-33-28l1-8c1-15 13-23 32-25Z" fill="url(#glass)" stroke="#6b5843" stroke-width="2"/>
+  <path d="M46 41c10-11 39-16 53-7" fill="none" stroke="#fff9ef" opacity=".17" stroke-linecap="round"/>
+  <ellipse cx="21" cy="52" rx="9" ry="20" transform="rotate(-5 21 52)" fill="url(#ear)" stroke="#e7a27c"/>
+  <ellipse cx="61" cy="54" rx="5" ry="8" fill="#ffe2a1"/>
+  <ellipse cx="91" cy="52" rx="5" ry="8" fill="#ffe2a1"/>
+  <path d="M71 63q5 5 10 0" fill="none" stroke="#ffe2a1" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

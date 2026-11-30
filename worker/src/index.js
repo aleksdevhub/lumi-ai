@@ -1,4 +1,4 @@
-import {worldNews} from './live.js';
+import {digestNews, worldNews} from './live.js';
 import {answer, answerAudio, maxToolRounds, novaBackupModel, novaModel, novaThinking, transcribeAudio} from './assistant.js';
 import {imageRequest} from '../../intents.mjs';
 import {normalizePersonalMemory} from '../../personal-memory.mjs';
@@ -80,6 +80,11 @@ export default {
     }
     if (request.method === 'GET' && url.pathname === '/news') {
       const timeZone = (url.searchParams.get('timeZone') || 'UTC').slice(0, 64);
+      const category = url.searchParams.get('category');
+      if (category) {
+        const items = await digestNews(category, timeZone);
+        return response({category, items: items.map(({title,url,date,topic}) => ({title,url,date,topic}))}, items.length ? 200 : 503, allowed);
+      }
       const {items} = await worldNews(timeZone);
       return response({items: items.map(({title,url,date}) => ({title,url,date}))}, items.length ? 200 : 503, allowed);
     }

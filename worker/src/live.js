@@ -95,6 +95,32 @@ export async function worldNews(timeZone) {
   return {items};
 }
 
+const digestFeeds = {
+  technology: ['https://www.theguardian.com/technology/rss', 'https://feeds.bbci.co.uk/news/technology/rss.xml'],
+  sport: ['https://www.theguardian.com/sport/rss', 'https://feeds.bbci.co.uk/sport/rss.xml'],
+  culture: ['https://www.theguardian.com/culture/rss', 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml'],
+};
+const digestCache = new Map();
+async function digestTopic(category, timeZone) {
+  if (category === 'world') {
+    const {items} = await worldNews(timeZone);
+    return items.map(item => ({...item, topic: 'world'}));
+  }
+  const cached = digestCache.get(category);
+  if (cached && Date.now() - cached.at < 300000) return cached.items;
+  const sources = await Promise.all(digestFeeds[category].map(url => recentFeed(url, 3500)));
+  const items = noDuplicateHeadlines(sources.flat().sort((a,b) => Date.parse(b.date) - Date.parse(a.date)), 6)
+    .map(item => ({...item, topic: category}));
+  if (items.length) digestCache.set(category, {at: Date.now(), items});
+  return items;
+}
+
+export async function digestNews(category, timeZone) {
+  if (category === 'world' || Object.hasOwn(digestFeeds, category)) return digestTopic(category, timeZone);
+  const groups = await Promise.all(['world', ...Object.keys(digestFeeds)].map(topic => digestTopic(topic, timeZone)));
+  return noDuplicateHeadlines(groups.flat().sort((a,b) => Date.parse(b.date) - Date.parse(a.date)), 16);
+}
+
 async function news(query) {
   const key=query.toLowerCase().trim();
   const cached=newsCache.get(key);
