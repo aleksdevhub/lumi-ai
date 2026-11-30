@@ -11,20 +11,23 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     weather: '<path d="M7 18h11a4 4 0 0 0 0-8h-1.5a5 5 0 0 0-9.6 1.1A3.5 3.5 0 0 0 7 18Z"/>',
     forward: '<path d="M4 12h15m-5-5 5 5-5 5"/>',
     bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+    edit: '<path d="m14 5 5 5M4 20l5-1L20 8l-5-5L4 14z"/>',
   });
   function svgIcon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]||iconPaths.spark}</svg>`}
   function setIcon(el,name){if(el)el.innerHTML=svgIcon(name)}
   $$('[data-icon]').forEach(element => setIcon(element, element.dataset.icon));
   setIcon($('.send'),'send');setIcon($('.voice'),'mic');
-  $$('.map-shortcuts button').forEach((el,i)=>{el.innerHTML=svgIcon(['map','spark','spark'][i])+' '+el.textContent.replace('→','')+' '+svgIcon('arrow')});
   const storage = { read(k, fallback=[]) { try { return JSON.parse(localStorage.getItem('lumi:'+k)) ?? fallback; } catch { return fallback; } }, write(k,v) { localStorage.setItem('lumi:'+k,JSON.stringify(v)); } };
-  const theme = $('#theme-select');
-  function applyTheme(value) {
-    const isLight = value === 'light';
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  const themeOptions = $('#theme-options');
+  let themeMode = document.documentElement.dataset.themeMode;
+  if (!['light', 'dark', 'auto'].includes(themeMode)) themeMode = 'light';
+  function applyTheme() {
+    const isLight = themeMode === 'auto' ? !systemTheme.matches : themeMode === 'light';
     document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-    theme.value = isLight ? 'light' : 'dark';
+    themeOptions.querySelector('[value="' + themeMode + '"]').checked = true;
     setIcon($('#quick-theme span'), isLight ? 'moon' : 'sun');
-    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
     $('meta[name="theme-color"]').content = background;
     try {
       tg?.setHeaderColor(background);
@@ -32,16 +35,16 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       tg?.setBottomBarColor?.(background);
     } catch {}
   }
-  applyTheme(document.documentElement.dataset.theme);
-  $('#quick-theme').onclick = () => {
-    theme.value = theme.value === 'light' ? 'dark' : 'light';
-    theme.dispatchEvent(new Event('change'));
-  };
-  theme.addEventListener('change', () => {
-    applyTheme(theme.value);
-    try { localStorage.setItem('lumi:theme', theme.value); }
+  function setTheme(mode) {
+    themeMode = mode;
+    applyTheme();
+    try { localStorage.setItem('lumi:theme', mode); }
     catch { toast('Не удалось сохранить тему на устройстве'); }
-  });
+  }
+  applyTheme();
+  systemTheme.addEventListener('change', () => { if (themeMode === 'auto') applyTheme(); });
+  themeOptions.addEventListener('change', event => setTheme(event.target.value));
+  $('#quick-theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   const modelLabels = {'lumi-1': 'Lumi 1.0', 'lumi-flash': 'Lumi 1.1 Flash', 'lumi-nova': 'Lumi 1.2 Nova'};
   let selectedModel = storage.read('selectedModelV2', 'lumi-nova');
   if (!Object.hasOwn(modelLabels, selectedModel)) selectedModel = 'lumi-nova';
@@ -178,7 +181,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     $('#profile-name').textContent = displayName || 'Твой профиль';
     $('#profile-initial').textContent = (Array.from(displayName)[0] || 'L').toLocaleUpperCase('ru-RU');
     $('#profile-location').textContent = city;
-    $('#profile-location').hidden = !city;
+    $('.profile-city-line').hidden = !city;
     $('#sidebar-profile-name').textContent = displayName || 'Твой профиль';
     $('#sidebar-profile-initial').textContent = (Array.from(displayName)[0] || 'L').toLocaleUpperCase('ru-RU');
   }
@@ -191,6 +194,13 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     } catch { toast('Не удалось сохранить профиль на устройстве'); }
   });
   renderProfile();
+  $('#edit-profile').onclick = () => $('#profile-display-name').focus();
+  $('#open-device-data').onclick = () => {
+    const details = $('#data-settings');
+    details.open = true;
+    details.querySelector('summary').focus({preventScroll: true});
+    details.scrollIntoView({block: 'nearest'});
+  };
   const viewport = window.visualViewport;
   let restingHeight = 0;
   let restingWidth = 0;
@@ -313,7 +323,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       else tab.removeAttribute('aria-current');
     });
     document.querySelector('main').scrollTop = 0;
-    const back = $('#' + id + ' [data-back] span');
+    const back = $('#' + id + ' [data-back] span:last-child');
     if (back) back.textContent = 'Назад';
     if (id === 'history') renderHistory();
     if (id === 'notes') renderNotes();
@@ -338,7 +348,42 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   }
 
   const personalityForm = $('#personality-form');
-  const readPersonality = () => normalizePersonality(storage.read(personalityKey));
+  const readPersonality = () => normalizePersonality(storage.read(personalityKey, {style: 'friendly'}));
+  const toneOptions = $('#tone-options');
+  const lengthOptions = $('#length-options');
+  const humorOption = $('#reply-humor');
+  const lengthInstructions = {
+    short: 'Отвечай кратко, выделяй главное.',
+    normal: '',
+    detailed: 'Отвечай подробно, добавляй примеры, где это полезно.',
+  };
+  const replyStyleKey = 'replyStyle';
+  function renderReplyStyle() {
+    const {length = 'normal', humor = true} = storage.read(replyStyleKey, {});
+    toneOptions.querySelector('[value="' + (readPersonality().style === 'concise' ? 'professional' : readPersonality().style) + '"]').checked = true;
+    (lengthOptions.querySelector('[value="' + CSS.escape(length) + '"]') || lengthOptions.querySelector('[value="normal"]')).checked = true;
+    humorOption.checked = humor;
+  }
+  function readReplyPreferences() {
+    const {length = 'normal', humor = true} = storage.read(replyStyleKey, {});
+    const instructions = [
+      Object.hasOwn(lengthInstructions, length) ? lengthInstructions[length] : '',
+      humor ? 'Лёгкий юмор допустим, когда он уместен.' : 'Избегай шуток и юмора.',
+    ].filter(Boolean).join(' ');
+    const custom = storage.read('replyPrefs', '').slice(0, 500 - instructions.length - 1);
+    return [instructions, custom].filter(Boolean).join('\n');
+  }
+  toneOptions.addEventListener('change', event => {
+    try { storage.write(personalityKey, {...readPersonality(), style: event.target.value}); }
+    catch { toast('Не удалось сохранить тон'); renderReplyStyle(); }
+  });
+  function saveReplyStyle() {
+    try { storage.write(replyStyleKey, {length: lengthOptions.querySelector(':checked').value, humor: humorOption.checked}); }
+    catch { toast('Не удалось сохранить настройки ответов'); renderReplyStyle(); }
+  }
+  lengthOptions.addEventListener('change', saveReplyStyle);
+  humorOption.addEventListener('change', saveReplyStyle);
+  renderReplyStyle();
   fillOptions($('#personality-style'), communicationStyles);
   fillOptions($('#personality-language'), replyLanguages);
   function renderPersonality() {
@@ -351,6 +396,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       const values = normalizePersonality(Object.fromEntries(new FormData(personalityForm)));
       storage.write(personalityKey, values);
       renderPersonality();
+      renderReplyStyle();
       toast('Личность LUMI сохранена');
     } catch { toast('Не удалось сохранить личность на устройстве.'); }
   });
@@ -862,7 +908,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         const nova = selectedModel === 'lumi-nova';
         const payload = {
           initData: tg?.initData || '',
-          preferences: storage.read('replyPrefs', ''),
+          preferences: readReplyPreferences(),
           personality: readPersonality(),
           model: selectedModel,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -1154,7 +1200,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           history: modelHistory(dialogMessages(dialogId), 8).map(message => ({...message, text: message.text.slice(0, 1200)})),
           previousSources: recentArticleSources(dialogMessages(dialogId)),
-          preferences: storage.read('replyPrefs', ''),
+          preferences: readReplyPreferences(),
           personality: readPersonality(),
           personalMemory: personalNotes(),
         }),
@@ -1472,11 +1518,23 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     localStorage.removeItem('lumi:' + personalityKey);
     renderPersonalMemory();
     prefs.value='';
-    for (const key of ['tasks','notes','replyPrefs','profile']) localStorage.removeItem('lumi:'+key);
-    renderTasks(); renderNotes(); renderProfile(); toast('Локальные данные удалены');
+    for (const key of ['tasks','notes','replyPrefs',replyStyleKey,'profile']) localStorage.removeItem('lumi:'+key);
+    renderTasks(); renderNotes(); renderProfile(); renderReplyStyle(); toast('Локальные данные удалены');
   };
-  $('#map-form').addEventListener('submit',e=>{e.preventDefault();const q=$('#map-query').value.trim();if(q)window.open('https://yandex.ru/maps/?text='+encodeURIComponent(q),'_blank','noopener');});
-  $$('[data-map]').forEach(b=>b.addEventListener('click',()=>window.open('https://yandex.ru/maps/?text='+encodeURIComponent(b.dataset.map+' рядом'),'_blank','noopener')));
+  function openMaps(url) {
+    if (tg?.initData && tg.openLink) tg.openLink(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  }
+  $('#map-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const query = $('#map-query').value.trim();
+    if (query) openMaps('https://yandex.ru/maps/?' + new URLSearchParams({text: query}));
+  });
+  for (const tile of $$('.map-tile')) tile.addEventListener('click', event => {
+    if (!tg?.initData || !tg.openLink) return;
+    event.preventDefault();
+    openMaps(tile.href);
+  });
   const locateButton = $('#locate');
   locateButton.addEventListener('click', async () => {
     locateButton.disabled = true;

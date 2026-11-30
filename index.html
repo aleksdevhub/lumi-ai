@@ -5,9 +5,14 @@
   <meta name="theme-color" content="#f7f4ee"><meta name="description" content="LUMI — личный AI-ассистент в Telegram">
   <title>LUMI — личный ассистент</title>
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem('lumi:theme') || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }</script>
+  <script>
+    let themeMode = 'light';
+    try { themeMode = localStorage.getItem('lumi:theme') || themeMode; } catch {}
+    document.documentElement.dataset.themeMode = themeMode;
+    document.documentElement.dataset.theme = themeMode === 'dark' || themeMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  </script>
   <link rel="stylesheet" href="style.css?v=editorial-1">
-  <link rel="stylesheet" href="editorial.css?v=1">
+  <link rel="stylesheet" href="editorial.css?v=2">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
 </head>
 <body><div class="app-shell">
@@ -88,19 +93,22 @@
       </div>
     </section>
     <section class="view" id="profile">
-      <div class="view-head"><h2>Профиль</h2></div>
+      <div class="account-heading"><p class="editorial-kicker">Личное пространство</p><h2>Профиль</h2></div>
       <div class="panel-stack">
-        <form class="panel" id="profile-form">
+        <form id="profile-form">
           <div class="profile-heading">
             <span class="profile-orb" id="profile-initial" aria-hidden="true">L</span>
-            <div><h3 id="profile-name">Твой профиль</h3><small id="profile-location" hidden></small></div>
+            <div class="profile-heading-copy"><p class="editorial-kicker">Рады видеть</p><h3 id="profile-name">Твой профиль</h3><div class="profile-city-line" hidden><span data-icon="map"></span><small id="profile-location"></small></div></div>
+            <button type="button" class="icon-button" id="edit-profile" aria-label="Редактировать профиль"><span data-icon="edit"></span></button>
           </div>
+          <h3 class="account-section-label">О вас</h3>
           <div class="profile-fields">
             <label>Имя<input id="profile-display-name" autocomplete="nickname" maxlength="60" placeholder="Как тебя зовут?"></label>
-            <label>Возраст<input id="profile-age" type="number" min="1" max="120" inputmode="numeric" placeholder="Необязательно"></label><label>Город<input id="profile-city" autocomplete="address-level2" maxlength="60" placeholder="Необязательно"></label>
+            <label><span>Возраст <em>необязательно</em></span><input id="profile-age" type="number" min="1" max="120" inputmode="numeric" placeholder="Не указан"></label><label>Город<input id="profile-city" autocomplete="address-level2" maxlength="60" placeholder="Не указан"></label>
             <label hidden>Telegram ID<input id="profile-telegram-id" readonly></label>
           </div>
-          <button class="panel-action" type="submit">Сохранить профиль</button>
+          <aside class="profile-note"><img src="assets/lumi-mascot.svg" alt=""><div><strong>Зачем это LUMI?</strong><p>Город помогает уточнить прогноз погоды, если геопозиция недоступна.</p></div></aside>
+          <button class="account-save" type="submit">Сохранить профиль</button>
         </form>
         <div class="group-card">
           <button type="button" class="group-row" data-open="personality">
@@ -110,17 +118,53 @@
       </div>
     </section>
     <section class="view" id="settings">
-      <div class="view-head"><h2>Настройки</h2></div>
+      <div class="account-heading"><p class="editorial-kicker">Сделайте по-своему</p><h2>Настройки</h2></div>
       <div class="panel-stack">
+        <section class="account-section" aria-labelledby="appearance-heading">
+          <h3 class="account-section-label" id="appearance-heading">Оформление</h3>
+          <div class="account-card">
+            <fieldset class="setting-control"><legend>Тема</legend><p>Выберите комфортный режим</p>
+              <div class="setting-segments" id="theme-options">
+                <label><input type="radio" name="theme" value="light"><span>Светлая</span></label>
+                <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
+                <label><input type="radio" name="theme" value="auto"><span>Авто</span></label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+        <section class="account-section" aria-labelledby="style-heading">
+          <h3 class="account-section-label" id="style-heading">Личность LUMI</h3>
+          <div class="account-card">
+            <fieldset class="setting-control"><legend>Тон голоса</legend><p>Как LUMI общается с вами</p>
+              <div class="setting-segments" id="tone-options">
+                <label><input type="radio" name="tone" value="friendly"><span>Дружелюбный</span></label>
+                <label><input type="radio" name="tone" value="neutral"><span>Нейтральный</span></label>
+                <label><input type="radio" name="tone" value="professional"><span>Сухой</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="setting-control"><legend>Длина ответа</legend><p>Можно изменить в любой момент</p>
+              <div class="setting-segments" id="length-options">
+                <label><input type="radio" name="reply-length" value="short"><span>Кратко</span></label>
+                <label><input type="radio" name="reply-length" value="normal"><span>Обычно</span></label>
+                <label><input type="radio" name="reply-length" value="detailed"><span>Подробно</span></label>
+              </div>
+            </fieldset>
+            <label class="setting-humor"><span><strong>Немного юмора</strong><small>Когда это уместно</small></span><input id="reply-humor" type="checkbox" role="switch"></label>
+          </div>
+        </section>
+        <section class="account-section" aria-labelledby="privacy-heading">
+          <h3 class="account-section-label" id="privacy-heading">Приватность</h3>
+          <div class="account-card privacy-card">
+            <button type="button" data-open="history"><span><strong>История разговоров</strong><small>Управление и очистка</small></span><span data-icon="forward"></span></button>
+            <button type="button" id="open-device-data" aria-controls="data-settings"><span><strong>Данные и разрешения</strong></span><span data-icon="forward"></span></button>
+          </div>
+        </section>
+        <h3 class="account-section-label">Дополнительно</h3>
         <div class="group-card settings-appearance">
           <button type="button" class="group-row" data-open="services"><span class="row-icon" data-icon="grid"></span><span class="row-label">Инструменты</span><span class="row-chevron" aria-hidden="true">›</span></button>
           <button type="button" class="group-row" data-home-shortcut>
             <span class="row-icon" data-icon="shortcut"></span><span class="row-label" data-shortcut-label>Добавить на главный экран</span><span class="row-chevron" aria-hidden="true">›</span>
           </button>
-          <label class="group-row">
-            <span class="row-icon" data-icon="sun"></span><span class="row-label">Тема</span>
-            <select id="theme-select" aria-label="Тема оформления"><option value="dark">Тёмная</option><option value="light">Светлая</option></select>
-          </label>
           <button type="button" class="group-row" data-model aria-haspopup="dialog" aria-controls="model-picker">
             <span class="row-icon" data-icon="spark"></span><span class="row-label">Модель</span><span class="row-value" data-model-label>Lumi 1.2 Nova</span><span class="row-chevron" aria-hidden="true">›</span>
           </button>
@@ -148,6 +192,7 @@
         <details class="panel" id="data-settings">
           <summary>Данные на устройстве</summary>
           <p>Здесь хранятся профиль, заметки, планы и локальные копии чатов.</p>
+          <p>Доступом к геопозиции и микрофону можно управлять в настройках Telegram или браузера.</p>
           <button id="clear-data" type="button">Очистить локальные данные</button>
         </details>
       </div>
@@ -200,7 +245,19 @@
       </form>
     </section>
     <section class="view subview" id="weather"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Погода</h2><p>Прогноз от Open-Meteo.</p></div><div class="weather-card"><div class="weather-main"><span id="weather-icon">◌</span><strong id="temperature">—°</strong></div><div id="weather-place">Определи местоположение</div><small id="weather-detail">Открой доступ к геопозиции</small><button id="locate">Показать погоду <b>→</b></button></div><p class="fineprint">Погода загружается из бесплатного Open-Meteo. Геопозиция используется только для запроса.</p></section>
-    <section class="view subview" id="maps"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Карты</h2><p>Найди место в любимых картах.</p></div><form class="search-form" id="map-form"><input id="map-query" placeholder="Адрес или место" aria-label="Адрес или место"><button>Найти <b>→</b></button></form><div class="map-shortcuts"><button data-map="coffee">☕ Кофейня рядом <span>→</span></button><button data-map="restaurant">◒ Поесть рядом <span>→</span></button><button data-map="pharmacy">＋ Аптека рядом <span>→</span></button></div><p class="fineprint">Поиск откроется в Яндекс Картах. LUMI не получает историю поиска.</p></section>
+    <section class="view subview" id="maps">
+      <button class="back" type="button" data-back><span data-icon="forward" aria-hidden="true"></span><span>Назад</span></button>
+      <div class="account-heading"><p class="editorial-kicker">Откройте город</p><h2>Карты</h2><p>Найдите адрес или место поблизости.</p></div>
+      <form class="search-form map-search" id="map-form"><label><span data-icon="search"></span><input type="search" id="map-query" placeholder="Адрес или место" aria-label="Адрес или место" required></label><button type="submit">Найти</button></form>
+      <h3 class="account-section-label">Рядом с вами</h3>
+      <div class="map-tiles">
+        <a class="map-tile" href="https://yandex.ru/maps/?text=АЗС%20рядом" target="_blank" rel="noopener noreferrer"><img src="assets/map-fuel.png" alt=""><span class="map-tile-label">Заправки<span data-icon="arrow"></span></span></a>
+        <a class="map-tile" href="https://yandex.ru/maps/?text=Кафе%20и%20рестораны%20рядом" target="_blank" rel="noopener noreferrer"><img src="assets/map-food.png" alt=""><span class="map-tile-label">Еда<span data-icon="arrow"></span></span></a>
+        <a class="map-tile" href="https://yandex.ru/maps/?text=Развлечения%20рядом" target="_blank" rel="noopener noreferrer"><img src="assets/map-fun.png" alt=""><span class="map-tile-label">Развлечения<span data-icon="arrow"></span></span></a>
+        <a class="map-tile" href="https://yandex.ru/maps/?text=Банкоматы%20рядом" target="_blank" rel="noopener noreferrer"><img src="assets/map-atm.png" alt=""><span class="map-tile-label">Банкоматы<span data-icon="arrow"></span></span></a>
+      </div>
+      <p class="fineprint">Поиск откроется в Яндекс Картах. LUMI не получает историю поиска.</p>
+    </section>
     <section class="view subview" id="notes"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Заметки</h2><p>Заметки видны только тебе на этом устройстве.</p></div><form class="note-form" id="note-form"><textarea id="note-input" placeholder="Мысль, ссылка, что-то важное…" rows="3"></textarea><button class="primary">Сохранить заметку <b>→</b></button></form><div id="notes-list" class="entries"></div></section>
     <section class="view subview" id="day">
       <button class="back" data-back>← <span>Назад</span></button>
@@ -284,4 +341,4 @@
     <div id="recent-chats" aria-live="polite"></div>
     <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span id="sidebar-profile-name">Твой профиль</span><span class="sidebar-profile-arrow" aria-hidden="true">›</span></button>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=editorial-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=editorial-2"></script></body></html>
