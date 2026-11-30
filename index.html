@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101010"><meta name="description" content="LUMI — личный AI-ассистент в Telegram">
+  <meta name="theme-color" content="#f7f4ee"><meta name="description" content="LUMI — личный AI-ассистент в Telegram">
   <title>LUMI — личный ассистент</title>
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
-  <script>try { const saved = localStorage.getItem('lumi:theme'); document.documentElement.dataset.theme = saved || (window.Telegram?.WebApp?.initData ? Telegram.WebApp.colorScheme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}</script>
-  <link rel="stylesheet" href="style.css?v=air-fonarik-3">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('lumi:theme') || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="stylesheet" href="style.css?v=warm-sidebar-1">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
 </head>
 <body><div class="app-shell">
@@ -252,8 +252,11 @@
     </form>
   </dialog>
   <dialog id="menu" aria-label="Недавние чаты">
-    <div class="menu-head"><strong>Lumi</strong><button id="close-menu" class="icon-button" aria-label="Закрыть меню">×</button></div>
-    <button type="button" class="new-chat" data-new-chat>＋ Новый чат</button>
-    <h3 class="recent-heading"><button type="button" data-open="history">Недавние чаты <span aria-hidden="true">›</span></button></h3><div id="recent-chats"></div>
+    <div class="menu-head"><strong>LUMI<span>.</span></strong><button id="close-menu" class="icon-button" aria-label="Закрыть меню">×</button></div>
+    <button type="button" class="new-chat" data-new-chat><span aria-hidden="true">＋</span> Новый чат</button>
+    <label class="menu-search"><span data-icon="search" aria-hidden="true"></span><input id="recent-search" type="search" autocomplete="off" placeholder="Поиск чатов" aria-label="Поиск по истории чатов"><button type="button" id="clear-recent-search" aria-label="Очистить поиск" hidden>×</button></label>
+    <h3 class="recent-heading"><button type="button" data-open="history">Недавние чаты <span aria-hidden="true">›</span></button></h3>
+    <div id="recent-chats" aria-live="polite"></div>
+    <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span id="sidebar-profile-name">Твой профиль</span><span class="sidebar-profile-arrow" aria-hidden="true">›</span></button>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=air-fonarik-3"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=warm-sidebar-1"></script></body></html>

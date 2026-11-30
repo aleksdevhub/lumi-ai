@@ -5,7 +5,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
   const API_ENDPOINT=window.LUMI_API_URL||'';
-  const iconPaths={shortcut:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 12h8m-4-4v8"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2.2 2.2m9.6 9.6L19 19M5 19l2.2-2.2m9.6-9.6L19 5"/><circle cx="12" cy="12" r="7"/>',home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 4a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/>',note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/>',news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',send:'<path d="M12 19V5m-7 7 7-7 7 7"/>',arrow:'<path d="M7 17 17 7M7 7h10v10"/>',spark:'<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z"/>'};
+  const iconPaths={shortcut:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 12h8m-4-4v8"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2.2 2.2m9.6 9.6L19 19M5 19l2.2-2.2m9.6-9.6L19 5"/><circle cx="12" cy="12" r="7"/>',home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 4a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3L19 5"/>',map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/>',note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/>',news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',send:'<path d="M12 19V5m-7 7 7-7 7 7"/>',arrow:'<path d="M7 17 17 7M7 7h10v10"/>',spark:'<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>'};
   function svgIcon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]||iconPaths.spark}</svg>`}
   function setIcon(el,name){if(el)el.innerHTML=svgIcon(name)}
   $$('[data-icon]').forEach(element => setIcon(element, element.dataset.icon));
@@ -17,7 +17,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const isLight = value === 'light';
     document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
     theme.value = isLight ? 'light' : 'dark';
-    const background = isLight ? '#edf2ff' : '#191c30';
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     $('meta[name="theme-color"]').content = background;
     try {
       tg?.setHeaderColor(background);
@@ -59,13 +59,35 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     return Object.keys(localStorage).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)).filter(id => !removedDialogs.has(id));
   }
   function recentList(container, limit) {
+    const query = container.id === 'recent-chats' ? ($('#recent-search')?.value || '').trim().toLocaleLowerCase('ru-RU') : '';
     container.replaceChildren();
     const rows = dialogIds().map(id => {
       const ms = dialogMessages(id);
       const first = ms.find(m => m.role === 'user');
-      return {id, title: first?.text || 'Фото', at: ms.at(-1)?.at || 0};
-    }).sort((a,b) => b.at - a.at);
-    for (const item of rows.slice(0, limit)) {
+      const title = first?.text || 'Фото';
+      const matches = !query || title.toLocaleLowerCase('ru-RU').includes(query) || ms.some(message => String(message.text || '').toLocaleLowerCase('ru-RU').includes(query));
+      return {id, title, at: ms.at(-1)?.at || 0, matches};
+    }).filter(item => item.matches).sort((a,b) => b.at - a.at);
+    const visibleRows = rows.slice(0, limit);
+    let lastDate = '';
+    for (const item of visibleRows) {
+      if (container.id === 'recent-chats') {
+        const itemDate = new Date(item.at);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(today.getDate() - 1);
+        const dateKey = itemDate.toLocaleDateString('ru-RU');
+        const todayKey = today.toLocaleDateString('ru-RU');
+        const yesterdayKey = yesterday.toLocaleDateString('ru-RU');
+        const dateLabel = dateKey === todayKey ? 'Сегодня' : dateKey === yesterdayKey ? 'Вчера' : itemDate.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+        if (dateLabel !== lastDate) {
+          const heading = document.createElement('h4');
+          heading.className = 'chat-date-heading';
+          heading.textContent = dateLabel;
+          container.append(heading);
+          lastDate = dateLabel;
+        }
+      }
       const b = document.createElement('button');
       b.className = 'dialog-link';
       b.textContent = item.title;
@@ -83,7 +105,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       row.append(b, remove);
       container.append(row);
     }
-    if (!rows.length) container.textContent = 'Здесь появятся твои чаты.';
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'sidebar-empty';
+      empty.textContent = query ? 'Ничего не найдено.' : 'Здесь появятся твои чаты.';
+      container.append(empty);
+    }
   }
   function openDialog(id) {
     if (preparingPhoto || capture) return toast('Сначала закончи запись или подготовку вложения');
@@ -128,6 +155,8 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     $('#profile-initial').textContent = (Array.from(displayName)[0] || 'L').toLocaleUpperCase('ru-RU');
     $('#profile-location').textContent = city;
     $('#profile-location').hidden = !city;
+    $('#sidebar-profile-name').textContent = displayName || 'Твой профиль';
+    $('#sidebar-profile-initial').textContent = (Array.from(displayName)[0] || 'L').toLocaleUpperCase('ru-RU');
   }
   profileForm.addEventListener('submit', event => {
     event.preventDefault();
@@ -198,10 +227,26 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (event.target === modelPicker) modelPicker.close();
   });
   const menuButton = $('#open-menu');
-  function openHistoryMenu() { recentList($('#recent-chats'), 12); menu.showModal(); }
+  function openHistoryMenu() {
+    $('#recent-search').value = '';
+    $('#clear-recent-search').hidden = true;
+    recentList($('#recent-chats'), 12);
+    menu.showModal();
+  }
   menuButton.addEventListener('click', openHistoryMenu);
   $('#home-history').addEventListener('click', openHistoryMenu);
   $('#close-menu').addEventListener('click', () => menu.close());
+  $('#recent-search').addEventListener('input', () => {
+    $('#clear-recent-search').hidden = !$('#recent-search').value;
+    recentList($('#recent-chats'), 12);
+  });
+  $('#clear-recent-search').addEventListener('click', () => {
+    $('#recent-search').value = '';
+    $('#clear-recent-search').hidden = true;
+    recentList($('#recent-chats'), 12);
+    $('#recent-search').focus();
+  });
+  menu.addEventListener('close', () => { menuButton.focus(); });
   menu.addEventListener('click', event => {
     if (event.target === menu && event.clientX > menu.getBoundingClientRect().right) menu.close();
   });
