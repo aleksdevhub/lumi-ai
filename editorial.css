@@ -229,3 +229,57 @@
   .map-tile { min-height: 125px; }
   .map-tile img { height: 87px; }
 }
+
+/* Compact, chat-only controls and conversation layout. */
+.topbar.chat-toolbar {
+  width: min(100%, 560px); margin-inline: auto; height: 62px;
+  padding: 5px var(--gutter); grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 7px; background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.chat-toolbar .icon-button { background: var(--tile); color: var(--ink); }
+.chat-toolbar .chat-new-button { color: var(--terracotta); line-height: 1; }
+.chat-toolbar-persona { display: flex; align-items: center; justify-self: center; min-width: 0; gap: 7px; }
+.chat-toolbar-persona > img { display: block; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--sand); object-fit: contain; }
+.chat-toolbar-copy { min-width: 0; display: grid; align-content: center; }
+.chat-toolbar-copy > strong { color: var(--ink); font-size: 15px; line-height: 1; letter-spacing: .07em; }
+.chat-toolbar .model-trigger { justify-self: start; justify-content: flex-start; min-width: 0; min-height: 30px; gap: 2px; padding: 0; border: 0; border-radius: 5px; background: none; }
+.chat-toolbar .model-trigger [data-model-label] { color: var(--quiet); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-toolbar .model-trigger svg { width: 13px; height: 13px; color: var(--quiet); }
+
+#chat.active { width: 100%; max-width: 560px; gap: 7px; }
+#chat #chat-scroll { scrollbar-width: thin; }
+#chat #welcome { min-height: 100%; max-width: 415px; margin-inline: auto; padding: 14px 0; }
+#chat .chat-greeting { justify-content: flex-start; gap: 11px; padding: 13px; border: 1px solid var(--line); border-radius: 19px; background: var(--tile); box-shadow: none; }
+#chat .chat-editorial-mascot { width: 50px; height: 50px; flex: none; object-fit: contain; border-radius: 15px; background: var(--sand); }
+#chat #welcome h1 { margin: 3px 0 0; color: var(--ink); font: 760 clamp(20px, 5vw, 25px)/1.1 system-ui,sans-serif; letter-spacing: -.045em; }
+#chat .chat-greeting p { margin: 4px 0 0; color: var(--quiet); font-size: 13px; }
+#chat .chat-greeting .editorial-kicker { margin: 0; color: var(--terracotta); font-size: 9px; }
+#chat .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#chat .suggestions button { gap: 4px; min-height: 44px; padding: 5px 8px; border-radius: 999px; background: var(--tile); color: var(--ink); font-size: 12px; }
+#chat .suggestions [data-icon] { width: 22px; height: 22px; border-radius: 50%; background: var(--sand); color: var(--terracotta); }
+#chat .suggestions svg { width: 13px; height: 13px; }
+#chat .messages { gap: 11px; padding: 13px 0 16px; }
+#chat .message { color: var(--ink); padding: 9px 13px; line-height: 1.53; }
+#chat .message.system { max-width: 97%; border-radius: 17px 17px 17px 5px; background: var(--tile); }
+#chat .message.system::before { color: var(--terracotta); margin-bottom: 3px; font: 720 11px/1.35 system-ui,sans-serif; }
+#chat .message.user { max-width: 86%; border-radius: 17px 17px 5px 17px; background: var(--sage); color: var(--sage-ink); }
+#chat .message.waiting-turn { color: var(--quiet); }
+
+#chat-form.composer {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  grid-template-areas: 'photo photo photo photo' 'attach input voice send';
+  align-items: end; column-gap: 2px; padding: 4px; border-radius: 24px;
+  background: var(--tile); box-shadow: none;
+}
+#chat-form .composer-actions { display: contents; }
+#chat-form #photo-preview { grid-area: photo; margin: 4px 4px 0; padding: 3px 5px 6px; border-bottom: 1px solid var(--line); }
+#chat-form #chat-input { grid-area: input; align-self: center; min-width: 0; min-height: 44px; margin: 0; padding: 10px 4px; color: var(--ink); font: 16px/1.5 system-ui,sans-serif; }
+#chat-form #attach-photo { grid-area: attach; margin: 0; color: var(--ink); }
+#chat-form #voice { grid-area: voice; color: var(--ink); }
+#chat-form .send { grid-area: send; background: var(--action); color: var(--action-text); }
+#chat-form .send:hover { background: var(--action); color: var(--action-text); }
+#chat :is(.suggestions button,#chat-form button):focus-visible, .chat-toolbar button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 1px; }
+@media (max-width: 355px) {
+  .topbar.chat-toolbar { padding-inline: 12px; }
+  #chat-form.composer { column-gap: 0; }
+}

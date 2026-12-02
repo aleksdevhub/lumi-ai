@@ -101,6 +101,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") return response({
       ok: true, service: "lumi-ai-api", liveTools: ["search","news","weather","calculate"], voiceConversation: true, voiceRecovery: 'split', imageGeneration: !!env.AI,
       novaProvider: 'gemini', novaModel, novaThinking, novaBackupModel, novaLiteBackup: true, maxToolRounds, personalMemory: true, draftReview: true, datedHeadlines: true, sourceFollowup: true,
+      chatReplyStyle: 'lumi-direct-v1',
       telegramReminders: Boolean(env.REMINDERS),
       assistantSettings: Boolean(env.REMINDERS),
     }, 200, allowed);
