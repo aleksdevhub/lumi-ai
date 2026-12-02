@@ -23,7 +23,9 @@
   <link rel="stylesheet" href="style.css?v=editorial-1">
   <link rel="stylesheet" href="editorial.css?v=lumi-chat-2">
   <link rel="stylesheet" href="lava-theme.css?v=1">
-  <link rel="stylesheet" href="history-panel.css?v=1">
+  <link rel="stylesheet" href="liquid-glass.css?v=1">
+  <link rel="stylesheet" href="history-panel.css?v=2">
+  <link rel="stylesheet" href="input-focus.css?v=1">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
 </head>
 <body><div class="app-shell">
@@ -393,16 +395,27 @@
     </form>
   </dialog>
   <dialog id="menu" class="history-drawer" aria-labelledby="history-drawer-title">
-    <header class="menu-head">
-      <button type="button" id="close-menu" class="icon-button" aria-label="Закрыть историю" title="Закрыть историю" autofocus>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
-      </button>
-      <div class="history-drawer-heading"><p>LUMI<span>.</span></p><h2 id="history-drawer-title">История чатов</h2></div>
-    </header>
-    <button type="button" class="new-chat" data-new-chat><span class="history-new-symbol" aria-hidden="true">＋</span> Новый чат</button>
-    <div class="menu-search"><span data-icon="search" aria-hidden="true"></span><input id="recent-search" type="search" autocomplete="off" placeholder="Поиск по чатам" aria-label="Поиск по истории чатов"><button type="button" id="clear-recent-search" aria-label="Очистить поиск" hidden>×</button></div>
-    <div class="history-drawer-list-head"><h3 class="recent-heading" id="history-recent-title">Недавние</h3><button type="button" class="history-all" data-open="history">Вся история <span aria-hidden="true">›</span></button></div>
+    <header class="history-drawer-top"><h2 id="history-drawer-title" class="history-sr-only">История чатов</h2><button type="button" id="close-menu" class="icon-button" aria-label="Закрыть историю" title="Закрыть историю" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button></header>
+    <nav class="history-drawer-nav" aria-label="Навигация LUMI">
+      <button type="button" class="history-nav-row" data-open="home"><span class="history-nav-icon" data-icon="home" aria-hidden="true"></span><span>Главная</span></button>
+      <button type="button" class="history-nav-row" data-open="chat"><span class="history-nav-icon" data-icon="chat" aria-hidden="true"></span><span>Луми</span></button>
+      <details id="history-drawer-more">
+        <summary class="history-nav-row"><span class="history-nav-icon" data-icon="grid" aria-hidden="true"></span><span>Больше</span></summary>
+        <div class="history-more">
+          <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span id="sidebar-profile-name">Твой профиль</span></button>
+          <button type="button" class="history-more-link" data-open="history">Вся история <span aria-hidden="true">›</span></button>
+        </div>
+      </details>
+    </nav>
+    <div id="history-search-bar" class="menu-search" hidden><span data-icon="search" aria-hidden="true"></span><input id="recent-search" type="search" autocomplete="off" placeholder="Поиск по чатам" aria-label="Поиск по истории чатов"><button type="button" id="clear-recent-search" aria-label="Очистить поиск" hidden>×</button></div>
+    <h3 class="recent-heading" id="history-recent-title">Чаты</h3>
     <div id="recent-chats" aria-labelledby="history-recent-title" aria-live="polite"></div>
-    <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span class="history-profile-copy"><span id="sidebar-profile-name">Твой профиль</span><small>Открыть профиль</small></span><span class="sidebar-profile-arrow" aria-hidden="true">›</span></button>
+    <footer class="history-drawer-tools" aria-label="Действия с чатами">
+      <button type="button" class="new-chat history-glass" data-new-chat><span class="history-new-symbol" aria-hidden="true">＋</span><span class="history-new-label">Новый чат</span></button>
+      <div class="history-glass history-tools-secondary">
+        <button type="button" id="history-search-toggle" class="icon-button" aria-label="Поиск чатов" title="Поиск чатов" aria-controls="history-search-bar" aria-expanded="false"><span data-icon="search" aria-hidden="true"></span></button>
+        <button type="button" class="icon-button" data-open="settings" aria-label="Настройки" title="Настройки"><span data-icon="settings" aria-hidden="true"></span></button>
+      </div>
+    </footer>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=lava-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=liquid-glass-1"></script></body></html>

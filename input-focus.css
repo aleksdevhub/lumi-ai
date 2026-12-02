@@ -1,0 +1,24 @@
+/* Replace the hard square drawn on text entry. Keep button/radio focus intact. */
+.app-shell :where(textarea, input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="password"], [type="email"], [type="tel"], [type="url"], [type="time"], [type="date"])):focus {
+  outline: none;
+  box-shadow: inset 0 -2px var(--action);
+  caret-color: var(--action);
+}
+.app-shell :where(.composer, .menu-search, .map-search label, .task-form) :is(input,textarea):focus {
+  outline: none;
+  box-shadow: none;
+}
+.app-shell :is(.composer, .task-form):focus-within {
+  border-color: var(--action);
+}
+#menu.history-drawer .menu-search:focus-within, .map-search label:focus-within {
+  outline: none;
+  border-color: var(--action);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--action) 48%, transparent);
+}
+@media (forced-colors: active) {
+  .app-shell :where(textarea, input):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

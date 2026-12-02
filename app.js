@@ -287,14 +287,38 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (event.target === modelPicker) modelPicker.close();
   });
   const menuButton = $('#open-menu');
-  function openHistoryMenu() {
-    this.setAttribute('aria-expanded', 'true');
-    $('#recent-search').value = '';
+  const drawerSearch = $('#history-search-bar');
+  const drawerSearchToggle = $('#history-search-toggle');
+  const drawerSearchInput = $('#recent-search');
+  const drawerMore = $('#history-drawer-more');
+  function resetDrawerSearch() {
+    drawerSearch.hidden = true;
+    drawerSearchToggle.setAttribute('aria-expanded', 'false');
+    drawerSearchInput.value = '';
     $('#clear-recent-search').hidden = true;
-    recentList($('#recent-chats'), 12);
+  }
+  function openHistoryMenu() {
+    if (menu.open) return;
+    this.setAttribute('aria-expanded', 'true');
+    resetDrawerSearch();
+    drawerMore.open = false;
+    const list = $('#recent-chats');
+    recentList(list, 12);
+    list.scrollTop = 0;
     menu.showModal();
     tg?.BackButton?.show();
   }
+  drawerSearchToggle.addEventListener('click', () => {
+    if (drawerSearch.hidden) {
+      drawerSearch.hidden = false;
+      drawerSearchToggle.setAttribute('aria-expanded', 'true');
+      drawerSearchInput.focus();
+    } else {
+      resetDrawerSearch();
+      recentList($('#recent-chats'), 12);
+      drawerSearchToggle.focus();
+    }
+  });
   menuButton.addEventListener('click', openHistoryMenu);
   $('#home-history').addEventListener('click', openHistoryMenu);
   $('#close-menu').addEventListener('click', () => menu.close());
