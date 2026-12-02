@@ -1,4 +1,5 @@
-import {newsImageUrl} from './news-media.mjs?v=1';
+import {newsImageUrl} from './news-media.mjs?v=2';
+import {newsSourceLimit, newsSourceCatalog, connectedNewsSource, normalizeNewsSource, createNewsSourcePreferences, mergePersonalNews} from './news-sources.mjs?v=1';
 import {weatherRequest, imageRequest} from './intents.mjs?v=nova-reliability-1';
 import {normalizePersonalMemory, personalMemoryEntryLimit, personalMemoryKey, personalMemoryLimit, rememberRequest} from './personal-memory.mjs?v=1';
 import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePersonality, replyLanguages} from './assistant-settings.mjs?v=1';
@@ -1573,7 +1574,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const newsCache = new Map(), newsRequests = new Map(), newsSummaries = new Map();
   const relativeTime = new Intl.RelativeTimeFormat('ru', {numeric: 'auto'});
   const newsList = $('#news-list');
-  let newsCategory = 'all';
+  let newsCategory = 'all', newsRender = 0;
   function fetchNews(category) {
     const cached = newsCache.get(category);
     if (cached && Date.now() - cached.at < 300000) return Promise.resolve(cached.items);
@@ -1610,6 +1611,224 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (className) node.className = className;
     if (content) node.textContent = content;
     return node;
+  }
+  const personalNews = $('#news-personal');
+  const personalInfo = $('#news-personal-info');
+  const personalPills = $('#news-source-pills');
+  const personalEdit = $('#news-sources-edit');
+  const personalEditor = $('#news-sources-editor');
+  const personalStatus = $('#news-sources-status');
+  const personalOptions = $('#news-source-options');
+  const personalInput = $('#news-source-input');
+  const personalSave = $('#news-sources-save');
+  const personalCancel = $('#news-sources-cancel');
+  const personalAdd = $('#news-source-add');
+  const preferences = createNewsSourcePreferences({
+    id: tg?.initData ? tg.initDataUnsafe?.user?.id : null,
+    cloud: tg?.isVersionAtLeast?.('6.9') ? tg.CloudStorage : null,
+    storage: {getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value)},
+  });
+  const sourceRequests = new Map(), sourceCache = new Map();
+  let selectedSources = null, readSources;
+  let sourceDraft = new Set(), sourceSaving = false;
+
+  function setSourceStatus(message = '') {
+    personalStatus.textContent = message;
+    personalStatus.hidden = !message;
+  }
+  function showSourceEditor(open) {
+    personalEditor.hidden = !open;
+    personalEdit.setAttribute('aria-expanded', String(open));
+    if (open) {
+      sourceDraft = new Set(selectedSources);
+      personalInput.value = '';
+      renderSourceOptions();
+      personalInput.focus();
+    }
+  }
+  function renderSourceOptions() {
+    const names = [...new Set([...Object.keys(newsSourceCatalog), ...sourceDraft])];
+    personalOptions.replaceChildren(...names.map(name => {
+      const connected = connectedNewsSource(name);
+      const label = newsNode('label', 'news-source-choice');
+      const input = newsNode('input');
+      input.type = 'checkbox';
+      input.checked = sourceDraft.has(name);
+      input.disabled = sourceSaving;
+      const copy = newsNode('span', '', connected?.name || '@' + name);
+      copy.append(newsNode('small', '', connected ? '@' + name + ' · Лента редакции' : 'Только ссылка'));
+      input.onchange = () => {
+        if (input.checked && sourceDraft.size >= newsSourceLimit) {
+          input.checked = false;
+          setSourceStatus('Можно добавить не более ' + newsSourceLimit + ' каналов.');
+          return;
+        }
+        if (input.checked) sourceDraft.add(name);
+        else sourceDraft.delete(name);
+        setSourceStatus();
+      };
+      label.append(input, copy);
+      return label;
+    }));
+  }
+  function addTypedSource() {
+    const name = normalizeNewsSource(personalInput.value);
+    if (!name) {
+      setSourceStatus('Укажи публичный @канал или ссылку t.me. Ссылки-приглашения не подходят.');
+      return false;
+    }
+    if (!sourceDraft.has(name) && sourceDraft.size >= newsSourceLimit) {
+      setSourceStatus('Можно добавить не более ' + newsSourceLimit + ' каналов.');
+      return false;
+    }
+    sourceDraft.add(name);
+    personalInput.value = '';
+    renderSourceOptions();
+    setSourceStatus(connectedNewsSource(name) ? 'Канал выбран. Нажми «Сохранить».' :
+      'Добавлен в список как ссылка. Карточек этого канала пока нет.');
+    return true;
+  }
+  personalAdd.onsubmit = event => {
+    event.preventDefault();
+    addTypedSource();
+  };
+  personalEdit.onclick = () => {
+    setSourceStatus();
+    showSourceEditor(personalEditor.hidden);
+  };
+  personalCancel.onclick = () => {
+    setSourceStatus();
+    showSourceEditor(false);
+    personalEdit.focus();
+  };
+  personalSave.onclick = async () => {
+    if (sourceSaving || !preferences || selectedSources === null) return;
+    if (personalInput.value.trim() && !addTypedSource()) return;
+    const next = [...sourceDraft];
+    sourceSaving = true;
+    personalSave.disabled = personalCancel.disabled = personalEdit.disabled = true;
+    personalAdd.querySelectorAll('input,button').forEach(node => { node.disabled = true; });
+    personalOptions.querySelectorAll('input').forEach(node => { node.disabled = true; });
+    setSourceStatus('Сохраняю список…');
+    try {
+      await preferences.save(next);
+      selectedSources = next;
+      showSourceEditor(false);
+      if (newsCategory === 'for-you') {
+        setSourceStatus('Каналы сохранены.');
+        loadNews('for-you');
+      }
+    } catch {
+      setSourceStatus('Не удалось сохранить список. Попробуй ещё раз.');
+    } finally {
+      sourceSaving = false;
+      personalSave.disabled = personalCancel.disabled = personalEdit.disabled = false;
+      personalAdd.querySelectorAll('input,button').forEach(node => { node.disabled = false; });
+      personalOptions.querySelectorAll('input').forEach(node => { node.disabled = false; });
+      if (newsCategory === 'for-you' && personalEditor.hidden) personalEdit.focus();
+    }
+  };
+
+  function renderSourceHeader() {
+    const names = selectedSources || [];
+    personalEdit.hidden = !preferences || selectedSources === null;
+    personalEdit.textContent = names.length ? 'Мои каналы' : 'Добавить каналы';
+    personalInfo.textContent = !preferences
+      ? 'Открой LUMI в Telegram, чтобы настроить ленту своего аккаунта.'
+      : selectedSources === null ? 'Загружаю список каналов…'
+      : names.length ? 'Новости из лент редакций, которые ты выбрал.'
+      : 'Выбери каналы, которые читаешь. LUMI не запрашивает список твоих подписок.';
+    personalPills.hidden = !names.length;
+    personalPills.replaceChildren(...names.map(name => {
+      const entry = newsNode('li');
+      const connected = connectedNewsSource(name);
+      const link = newsNode('a', '', '@' + name);
+      link.href = 'https://t.me/' + name;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = connected ? 'Открыть канал: ' + connected.name : 'Открыть канал в Telegram';
+      if (typeof tg?.openTelegramLink === 'function') link.onclick = event => {
+        event.preventDefault();
+        tg.openTelegramLink(link.href);
+      };
+      entry.append(link);
+      return entry;
+    }));
+  }
+
+  function fetchPublisherNews(source) {
+    const cached = sourceCache.get(source);
+    if (cached && Date.now() - cached.at < 300000) return Promise.resolve(cached.items);
+    if (sourceRequests.has(source)) return sourceRequests.get(source);
+    const params = new URLSearchParams({source});
+    const request = fetch(API_ENDPOINT.replace(/\/$/, '') + '/news?' + params)
+      .then(async response => {
+        if (!response.ok) throw Error('Source unavailable');
+        const data = await response.json();
+        if (data.source !== source || !Array.isArray(data.items)) throw Error('Source unavailable');
+        const publisher = connectedNewsSource(source);
+        const items = data.items.flatMap(item => {
+          try {
+            const url = new URL(item.url);
+            if (url.protocol !== 'https:' || typeof item.title !== 'string' || !Number.isFinite(Date.parse(item.date))) return [];
+            return [{...item, sourceName: publisher.name, topic: publisher.topic, url: url.href}];
+          } catch { return []; }
+        });
+        sourceCache.set(source, {at: Date.now(), items});
+        return items;
+      })
+      .finally(() => sourceRequests.delete(source));
+    sourceRequests.set(source, request);
+    return request;
+  }
+
+  function sourceRetry(label) {
+    const retry = newsNode('button', 'digest-action', label);
+    retry.type = 'button';
+    retry.onclick = () => loadNews('for-you');
+    return retry;
+  }
+
+  async function loadPersonalNews(isCurrent) {
+    renderSourceHeader();
+    if (!preferences) {
+      newsList.replaceChildren();
+      return;
+    }
+    if (selectedSources === null) {
+      try {
+        readSources ||= preferences.load().finally(() => { readSources = null; });
+        const saved = await readSources;
+        if (!isCurrent()) return;
+        selectedSources = saved;
+        renderSourceHeader();
+      } catch {
+        if (!isCurrent()) return;
+        personalInfo.textContent = 'Не удалось прочитать сохранённые каналы.';
+        newsList.replaceChildren(sourceRetry('Повторить'));
+        return;
+      }
+    }
+    if (!selectedSources.length) {
+      newsList.replaceChildren(newsNode('p', 'empty', 'Здесь будут новости из выбранных каналов.'));
+      return;
+    }
+    const supported = selectedSources.filter(connectedNewsSource);
+    if (!supported.length) {
+      newsList.replaceChildren(newsNode('p', 'empty', 'У этих каналов пока нет подключённой ленты. Их можно открыть по ссылкам выше.'));
+      return;
+    }
+    const results = await Promise.allSettled(supported.map(fetchPublisherNews));
+    if (!isCurrent()) return;
+    const available = results.filter(result => result.status === 'fulfilled');
+    const cards = mergePersonalNews(available.map(result => result.value));
+    const nodes = cards.map(newsCard);
+    if (available.length < results.length) {
+      nodes.unshift(newsNode('p', 'empty', available.length ? 'Часть лент временно недоступна.' : 'Ленты временно недоступны.'), sourceRetry('Обновить ленту'));
+    } else if (!cards.length) {
+      nodes.push(newsNode('p', 'empty', 'Пока нет свежих новостей из выбранных источников.'));
+    }
+    newsList.replaceChildren(...nodes);
   }
   async function summarizeNews(item) {
     if (newsSummaries.has(item.url)) return newsSummaries.get(item.url);
@@ -1650,7 +1869,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     }
     const copy = newsNode('div', 'digest-copy');
     const meta = newsNode('div', 'digest-meta');
-    meta.append(newsNode('b', '', newsTopics[item.topic]), newsNode('span', '', newsTime(item.date)));
+    meta.append(newsNode('b', '', item.sourceName || newsTopics[item.topic]), newsNode('span', '', newsTime(item.date)));
     const title = newsNode('h2');
     const link = newsNode('a', '', item.title);
     link.href = item.url;
@@ -1694,11 +1913,19 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     return card;
   }
   async function loadNews(category = newsCategory, {quiet = false} = {}) {
+    const render = quiet ? newsRender : ++newsRender;
+    const isCurrent = () => !quiet && render === newsRender && newsCategory === category;
     if (!quiet) {
+      personalNews.hidden = category !== 'for-you';
+      if (personalNews.hidden) {
+        showSourceEditor(false);
+        setSourceStatus();
+      }
       newsList.setAttribute('aria-busy', 'true');
       newsList.replaceChildren(newsNode('p', 'empty', 'Загружаю новости…'));
     }
     try {
+      if (category === 'for-you') return await loadPersonalNews(isCurrent);
       const items = await fetchNews(category);
       if (category === 'all') {
         const badge = $('#home-news-count');
@@ -1707,11 +1934,11 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         badge.hidden = count === 0;
         badge.textContent = count + ' за сегодня';
       }
-      if (!quiet && newsCategory === category) {
+      if (isCurrent()) {
         newsList.replaceChildren(...(items.length ? items.map(newsCard) : [newsNode('p', 'empty', 'В этой категории пока нет свежих новостей.')]));
       }
     } catch (error) {
-      if (!quiet && newsCategory === category) {
+      if (isCurrent()) {
         const retry = newsNode('button', 'digest-action', 'Обновить ленту');
         retry.type = 'button';
         retry.onclick = () => loadNews(category);
@@ -1719,7 +1946,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         newsList.replaceChildren(newsNode('p', 'empty', message), retry);
       }
     } finally {
-      if (!quiet && newsCategory === category) newsList.setAttribute('aria-busy', 'false');
+      if (isCurrent()) newsList.setAttribute('aria-busy', 'false');
     }
   }
   const filters = $$('[data-category]');

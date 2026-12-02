@@ -1,4 +1,4 @@
-import {digestNews, worldNews} from './live.js';
+import {digestNews, publisherNews, worldNews} from './live.js';
 import {answer, answerAudio, maxToolRounds, novaBackupModel, novaModel, novaThinking, transcribeAudio} from './assistant.js';
 import {imageRequest} from '../../intents.mjs';
 import {normalizePersonalMemory} from '../../personal-memory.mjs';
@@ -79,6 +79,16 @@ export default {
       return handleTelegram(request, env);
     }
     if (request.method === 'GET' && url.pathname === '/news') {
+      const source = url.searchParams.get('source');
+      if (source !== null) {
+        try {
+          const items = await publisherNews(source);
+          if (!items) return response({error: 'Unknown source'}, 404, allowed);
+          return response({source, items}, 200, allowed);
+        } catch {
+          return response({error: 'Source unavailable'}, 503, allowed);
+        }
+      }
       const timeZone = (url.searchParams.get('timeZone') || 'UTC').slice(0, 64);
       const category = url.searchParams.get('category');
       if (category) {

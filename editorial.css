@@ -92,6 +92,25 @@
 .digest-filters { display: flex; gap: 5px; margin: 17px 0 15px; flex-wrap: wrap; }
 .digest-filters button { font-size: 11px; padding-inline: clamp(7px, 2.25vw, 13px); }
 .digest-filters button[aria-pressed="true"] { border-color: var(--action); background: var(--action); color: var(--action-text); }
+.news-personal { display: grid; gap: 12px; padding: 14px; margin-bottom: 12px; border-radius: 19px; background: var(--tile); }
+.news-personal[hidden], .news-personal [hidden] { display: none; }
+.news-personal-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.news-personal-head > div { flex: 1 1 175px; min-width: 0; }
+.news-personal h2, .news-personal h3 { margin: 0; font-size: 16px; }
+.news-personal p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--quiet); }
+.news-personal button.digest-action { min-height: 40px; }
+.news-source-pills { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.news-source-pills a { display: block; padding: 6px 9px; border-radius: 999px; background: var(--sage); color: var(--sage-ink); font-size: 12px; overflow-wrap: anywhere; }
+.news-sources-editor { border-top: 1px solid var(--line); padding-top: 12px; }
+.news-source-add { margin: 10px 0; }
+.news-source-add label { display: block; margin-bottom: 3px; color: var(--quiet); font-size: 12px; }
+.news-source-add > div { display: flex; gap: 6px; align-items: stretch; }
+.news-source-add input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--control); color: var(--ink); font-size: 16px; }
+.news-source-choice { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 5px 0; border-top: 1px solid var(--line); }
+.news-source-choice small { display: block; color: var(--quiet); overflow-wrap: anywhere; }
+.news-source-choice input { flex: 0 0 auto; width: 18px; height: 18px; accent-color: var(--action); }
+.news-source-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.news-source-actions button:first-child { background: var(--action); color: var(--action-text); }
 .digest-list { display: grid; gap: 9px; }
 .digest-card { padding: 11px; border-radius: 19px; background: var(--tile); }
 .digest-body { display: grid; grid-template-columns: minmax(0, .43fr) minmax(0, 1fr); gap: 11px; }

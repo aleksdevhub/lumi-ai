@@ -1,4 +1,5 @@
 import {rssImageUrl} from '../../news-media.mjs';
+import {connectedNewsSource} from '../../news-sources.mjs';
 
 const agent = 'LumiAssistant/1.0 (+https://github.com/aleksdevhub/lumi-ai)';
 
@@ -122,6 +123,31 @@ export async function digestNews(category, timeZone) {
   if (category === 'world' || Object.hasOwn(digestFeeds, category)) return digestTopic(category, timeZone);
   const groups = await Promise.all(['world', ...Object.keys(digestFeeds)].map(topic => digestTopic(topic, timeZone)));
   return noDuplicateHeadlines(groups.flat().sort((a,b) => Date.parse(b.date) - Date.parse(a.date)), 16);
+}
+
+const publisherNewsCache = new Map(), publisherNewsRequests = new Map();
+export async function publisherNews(source) {
+  const publisher = connectedNewsSource(source);
+  if (!publisher) return null;
+  const cached = publisherNewsCache.get(source);
+  if (cached && Date.now() - cached.at < 300000) return cached.items;
+  if (publisherNewsRequests.has(source)) return publisherNewsRequests.get(source);
+  const request = read(publisher.feed, 'rss', 4500)
+    .then(xml => {
+      if (!/<rss(?:\s|>)/i.test(xml)) throw Error('Invalid publisher feed');
+      const now = Date.now();
+      const recent = rss(xml, true).filter(item => {
+        const age = now - Date.parse(item.date);
+        return age >= -3600000 && age < 7 * 86400000;
+      });
+      const items = noDuplicateHeadlines(recent.sort((a,b) => Date.parse(b.date) - Date.parse(a.date)), 12)
+        .map(({title,url,date,imageUrl}) => ({title,url,date,imageUrl,source,topic:publisher.topic}));
+      publisherNewsCache.set(source, {at: now, items});
+      return items;
+    })
+    .finally(() => publisherNewsRequests.delete(source));
+  publisherNewsRequests.set(source, request);
+  return request;
 }
 
 async function news(query) {

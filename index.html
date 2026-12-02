@@ -12,7 +12,7 @@
     document.documentElement.dataset.theme = themeMode === 'dark' || themeMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   </script>
   <link rel="stylesheet" href="style.css?v=editorial-1">
-  <link rel="stylesheet" href="editorial.css?v=news-covers-1">
+  <link rel="stylesheet" href="editorial.css?v=news-for-you-1">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
 </head>
 <body><div class="app-shell">
@@ -272,8 +272,26 @@
     <section class="view" id="news" aria-labelledby="news-title">
       <div class="digest-heading"><p class="editorial-kicker">Ваш дайджест</p><div class="digest-title-row"><h1 id="news-title">Главное.<br><em>Без лишнего.</em></h1><span id="digest-date"></span></div></div>
       <div class="digest-filters" aria-label="Категории новостей">
-        <button type="button" data-category="all" aria-pressed="true">Все</button><button type="button" data-category="world" aria-pressed="false">Мир</button><button type="button" data-category="technology" aria-pressed="false">Технологии</button><button type="button" data-category="sport" aria-pressed="false">Спорт</button><button type="button" data-category="culture" aria-pressed="false">Культура</button>
+        <button type="button" data-category="all" aria-pressed="true">Все</button><button type="button" data-category="for-you" aria-pressed="false">Для вас</button><button type="button" data-category="world" aria-pressed="false">Мир</button><button type="button" data-category="technology" aria-pressed="false">Технологии</button><button type="button" data-category="sport" aria-pressed="false">Спорт</button><button type="button" data-category="culture" aria-pressed="false">Культура</button>
       </div>
+      <section id="news-personal" class="news-personal" aria-labelledby="news-personal-title" hidden>
+        <div class="news-personal-head">
+          <div><h2 id="news-personal-title">Личная лента</h2><p id="news-personal-info"></p></div>
+          <button type="button" id="news-sources-edit" class="digest-action" aria-controls="news-sources-editor" aria-expanded="false" hidden>Добавить каналы</button>
+        </div>
+        <ul id="news-source-pills" class="news-source-pills" aria-label="Ваши каналы" hidden></ul>
+        <section id="news-sources-editor" class="news-sources-editor" aria-labelledby="news-sources-title" hidden>
+          <h3 id="news-sources-title">Мои каналы</h3>
+          <p>Выбери каналы из списка или добавь публичный @канал. Без подключения ленты редакции он сохранится как ссылка.</p>
+          <form id="news-source-add" class="news-source-add">
+            <label for="news-source-input">Публичный канал</label>
+            <div><input id="news-source-input" maxlength="160" placeholder="@канал или ссылка t.me" autocapitalize="off" autocomplete="off" spellcheck="false"><button type="submit" class="digest-action">Добавить</button></div>
+          </form>
+          <div id="news-source-options" class="news-source-options"></div>
+          <div class="news-source-actions"><button type="button" id="news-sources-save" class="digest-action">Сохранить</button><button type="button" id="news-sources-cancel" class="digest-action">Отмена</button></div>
+        </section>
+        <p id="news-sources-status" class="news-sources-status" role="status" hidden></p>
+      </section>
       <div id="news-list" class="digest-list" aria-busy="false"></div>
     </section>
   </main>
@@ -341,4 +359,4 @@
     <div id="recent-chats" aria-live="polite"></div>
     <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span id="sidebar-profile-name">Твой профиль</span><span class="sidebar-profile-arrow" aria-hidden="true">›</span></button>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=news-covers-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=news-for-you-1"></script></body></html>

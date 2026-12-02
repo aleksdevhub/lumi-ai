@@ -4,6 +4,7 @@ const newsImageHosts = new Set([
   'ichef.bbci.co.uk',
   'i.guim.co.uk',
   'icdn.lenta.ru',
+  's0.rbk.ru',
   'www.interfax.ru',
 ]);
 
