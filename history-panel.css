@@ -1,0 +1,72 @@
+/* History drawer: dedicated content scroller, clear controls and sticky profile. */
+#menu.history-drawer {
+  width: min(348px, 88vw); height: var(--visible-height, 100dvh); max-height: none;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  gap: 8px; overflow: hidden; border-radius: 0 25px 25px 0;
+  border-right-color: var(--line); background: var(--card); color: var(--ink);
+  box-shadow: 12px 0 40px rgb(0 0 0 / 24%);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #menu.history-drawer { background: color-mix(in srgb, var(--card) 94%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+}
+.telegram-fullscreen #menu.history-drawer {
+  padding-top: max(10px, var(--lumi-safe-top)); padding-left: max(12px, var(--lumi-safe-left));
+  padding-bottom: max(10px, var(--lumi-safe-bottom));
+}
+.keyboard-open #menu.history-drawer { padding-bottom: 8px; }
+#menu.history-drawer::backdrop { background: rgb(17 13 14 / 46%); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+#menu.history-drawer .menu-head { align-items: center; justify-content: flex-start; gap: 7px; padding: 0; margin: 0 0 1px; min-height: 47px; }
+#menu.history-drawer #close-menu { flex: 0 0 44px; height: 44px; border-radius: 13px; background: var(--control); color: var(--ink); }
+#menu.history-drawer .history-drawer-heading { min-width: 0; }
+#menu.history-drawer .history-drawer-heading p { margin: 0 0 3px; color: var(--quiet); font: 800 10px/1 system-ui,sans-serif; letter-spacing: .14em; }
+#menu.history-drawer .history-drawer-heading p span { color: var(--accent); }
+#menu.history-drawer .history-drawer-heading h2 { margin: 0; color: var(--ink); font: 750 20px/1.1 system-ui,sans-serif; letter-spacing: -.035em; }
+#menu.history-drawer .new-chat { justify-content: flex-start; gap: 8px; padding-inline: 8px; min-height: 46px; border: 1px solid color-mix(in srgb, var(--accent) 37%, var(--line)); background: color-mix(in srgb, var(--accent) 13%, var(--card)); color: var(--ink); box-shadow: none; }
+#menu.history-drawer .history-new-symbol { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--action); color: var(--action-text); font-size: 19px; line-height: 1; }
+#menu.history-drawer .menu-search { min-height: 45px; flex: none; gap: 8px; padding: 0 0 0 10px; background: var(--control); color: var(--ink); }
+#menu.history-drawer .menu-search input { font: 16px/1.4 system-ui,sans-serif; color: var(--ink); }
+#menu.history-drawer .menu-search input::placeholder { color: var(--quiet); }
+#menu.history-drawer #clear-recent-search { width: 44px; height: 44px; color: var(--ink); }
+#menu.history-drawer .history-drawer-list-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: none; padding-inline: 3px; }
+#menu.history-drawer .recent-heading { margin: 0; color: var(--ink); font-size: 14px; letter-spacing: 0; text-transform: none; }
+#menu.history-drawer .history-all { flex: none; min-height: 44px; border: 0; border-radius: 10px; padding: 0 5px 0 7px; background: transparent; color: var(--ink); font: 620 12px/1.2 system-ui,sans-serif; }
+#menu.history-drawer .history-all span { margin-left: 2px; color: var(--accent); font-size: 16px; }
+#menu.history-drawer #recent-chats { flex: 1 1 0; min-height: 0; gap: 2px; padding: 0 2px 6px; scrollbar-width: thin; }
+#menu.history-drawer .chat-date-heading { margin: 7px 5px 3px; color: var(--quiet); font-size: 11px; letter-spacing: .075em; }
+#menu.history-drawer .chat-date-heading:first-child { margin-top: 1px; }
+#menu.history-drawer .dialog-row { gap: 0; border-color: transparent; border-radius: 12px; color: var(--ink); }
+#menu.history-drawer .dialog-row + .dialog-row { background: color-mix(in srgb, var(--control) 33%, transparent); }
+#menu.history-drawer .dialog-row:has(.dialog-link[aria-current='true']) { border-color: color-mix(in srgb, var(--accent) 44%, var(--line)); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+#menu.history-drawer .dialog-link { min-height: 44px; padding: 7px 8px; background: transparent; color: var(--ink); font: 520 14px/1.35 system-ui,sans-serif; }
+#menu.history-drawer .dialog-link[aria-current='true'] { font-weight: 720; }
+#menu.history-drawer .dialog-remove { flex: 0 0 44px; min-width: 44px; min-height: 44px; border-radius: 10px; color: var(--ink); opacity: 1; }
+#menu.history-drawer .dialog-remove svg { width: 18px; height: 18px; }
+#menu.history-drawer .sidebar-empty { padding-inline: 5px; }
+#menu.history-drawer .sidebar-profile { flex: none; min-height: 51px; margin: 0; padding: 6px; border-top: 0; border-radius: 13px; background: var(--control); color: var(--ink); }
+#menu.history-drawer .sidebar-avatar { flex: 0 0 34px; border-radius: 11px; }
+#menu.history-drawer .history-profile-copy { display: grid; min-width: 0; gap: 2px; }
+#menu.history-drawer .history-profile-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu.history-drawer .history-profile-copy small { color: var(--quiet); font: 500 11px/1.2 system-ui,sans-serif; }
+#menu.history-drawer button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#menu.history-drawer .menu-search:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) {
+  #menu.history-drawer :is(.dialog-link, .dialog-remove, .history-all):hover { background: color-mix(in srgb, var(--accent) 16%, var(--control)); }
+  #menu.history-drawer .dialog-remove:hover { color: var(--accent); }
+}
+@media (max-height: 405px) {
+  #menu.history-drawer { overflow-y: auto; }
+  #menu.history-drawer #recent-chats { flex-basis: 84px; min-height: 66px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #menu.history-drawer[open] { animation: history-slide-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+  #menu.history-drawer[open]::backdrop { animation: history-backdrop-in 150ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu.history-drawer[open], #menu.history-drawer[open]::backdrop { animation: none; }
+}
+@keyframes history-slide-in { from { transform: translateX(-24px); opacity: .8; } to { transform: translateX(0); opacity: 1; } }
+@keyframes history-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-transparency: reduce) {
+  #menu.history-drawer { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #menu.history-drawer::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

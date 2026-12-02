@@ -22,14 +22,23 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const storage = { read(k, fallback=[]) { try { return JSON.parse(localStorage.getItem('lumi:'+k)) ?? fallback; } catch { return fallback; } }, write(k,v) { localStorage.setItem('lumi:'+k,JSON.stringify(v)); } };
   const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const themeOptions = $('#theme-options');
-  let themeMode = document.documentElement.dataset.themeMode;
-  if (!['light', 'dark', 'auto'].includes(themeMode)) themeMode = 'light';
+  const paletteOptions = $('#palette-options');
+  const themeModes = ['light', 'dark', 'auto'];
+  const palettes = ['lava', 'deep-forest', 'ink-midnight', 'retro-terminal'];
+  const themeRoot = document.documentElement;
+  const validMode = mode => themeModes.includes(mode) ? mode : 'light';
+  const validPalette = palette => palettes.includes(palette) ? palette : 'lava';
+  let themeMode = validMode(themeRoot.dataset.themeMode);
+  let palette = validPalette(themeRoot.dataset.palette);
   function applyTheme() {
     const isLight = themeMode === 'auto' ? !systemTheme.matches : themeMode === 'light';
-    document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    themeRoot.dataset.themeMode = themeMode;
+    themeRoot.dataset.theme = isLight ? 'light' : 'dark';
+    themeRoot.dataset.palette = palette;
     themeOptions.querySelector('[value="' + themeMode + '"]').checked = true;
+    paletteOptions.querySelector('[value="' + palette + '"]').checked = true;
     setIcon($('#quick-theme span'), isLight ? 'moon' : 'sun');
-    const background = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+    const background = getComputedStyle(themeRoot).getPropertyValue('--paper').trim();
     $('meta[name="theme-color"]').content = background;
     try {
       tg?.setHeaderColor(background);
@@ -38,15 +47,22 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     } catch {}
   }
   function setTheme(mode) {
-    themeMode = mode;
+    themeMode = validMode(mode);
     applyTheme();
-    try { localStorage.setItem('lumi:theme', mode); }
+    try { localStorage.setItem('lumi:theme', themeMode); }
     catch { toast('Не удалось сохранить тему на устройстве'); }
+  }
+  function setPalette(nextPalette) {
+    palette = validPalette(nextPalette);
+    applyTheme();
+    try { localStorage.setItem('lumi:palette', palette); }
+    catch { toast('Не удалось сохранить палитру на устройстве'); }
   }
   applyTheme();
   systemTheme.addEventListener('change', () => { if (themeMode === 'auto') applyTheme(); });
   themeOptions.addEventListener('change', event => setTheme(event.target.value));
-  $('#quick-theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+  paletteOptions.addEventListener('change', event => setPalette(event.target.value));
+  $('#quick-theme').onclick = () => setTheme(themeRoot.dataset.theme === 'light' ? 'dark' : 'light');
   const modelLabels = {'lumi-1': 'Lumi 1.0', 'lumi-flash': 'Lumi 1.1 Flash', 'lumi-nova': 'Lumi 1.2 Nova'};
   let selectedModel = storage.read('selectedModelV2', 'lumi-nova');
   if (!Object.hasOwn(modelLabels, selectedModel)) selectedModel = 'lumi-nova';
