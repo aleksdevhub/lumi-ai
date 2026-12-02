@@ -1,3 +1,5 @@
+import {rssImageUrl} from '../../news-media.mjs';
+
 const agent = 'LumiAssistant/1.0 (+https://github.com/aleksdevhub/lumi-ai)';
 
 async function read(url, format, timeout = 7000) {
@@ -16,13 +18,14 @@ function plain(xml) {
     }).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
 }
 
-function rss(xml) {
+function rss(xml, withImages = false) {
   const rows=[];
   for(const [,item] of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
     const field = tag => plain(item.match(new RegExp('<'+tag+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+tag+'>','i'))?.[1] || '');
     const title=field('title').slice(0,200),url=field('link');
     if(!title || !/^https:\/\/[^\s]+$/i.test(url) || url.length>2200) continue;
-    rows.push({title,url,snippet:field('description').slice(0,450),date:field('pubDate'),category:field('category')});
+    const imageUrl = withImages ? rssImageUrl(item) : '';
+    rows.push({title,url,snippet:field('description').slice(0,450),date:field('pubDate'),category:field('category'), ...(imageUrl && {imageUrl})});
   }
   return rows;
 }
@@ -43,9 +46,9 @@ async function webSearch(query) {
 }
 
 const newsCache = new Map();
-async function recentFeed(url, timeout) {
+async function recentFeed(url, timeout, withImages = false) {
   try {
-    return rss(await read(url, 'rss', timeout)).filter(item => {
+    return rss(await read(url, 'rss', timeout), withImages).filter(item => {
       const age = Date.now() - Date.parse(item.date);
       return age >= -3600000 && age < 7 * 86400000;
     });
@@ -78,10 +81,10 @@ function noDuplicateHeadlines(rows, limit) {
 export async function worldNews(timeZone) {
   if (!worldNewsCache || Date.now() - worldNewsCache.at > 300000) {
     const sources = await Promise.all([
-      recentFeed('https://www.interfax.ru/rss.asp', 3500).then(items => items.filter(item => item.url.includes('/world/'))),
-      recentFeed('https://lenta.ru/rss/news', 3500).then(items => items.filter(item => /мир|международ/i.test(item.category))),
-      recentFeed('https://feeds.bbci.co.uk/news/world/rss.xml', 3500),
-      recentFeed('https://www.theguardian.com/world/rss', 3500),
+      recentFeed('https://www.interfax.ru/rss.asp', 3500, true).then(items => items.filter(item => item.url.includes('/world/'))),
+      recentFeed('https://lenta.ru/rss/news', 3500, true).then(items => items.filter(item => /мир|международ/i.test(item.category))),
+      recentFeed('https://feeds.bbci.co.uk/news/world/rss.xml', 3500, true),
+      recentFeed('https://www.theguardian.com/world/rss', 3500, true),
     ]);
     if (sources.some(items => items.length)) worldNewsCache = {sources, at: Date.now()};
   }
@@ -108,7 +111,7 @@ async function digestTopic(category, timeZone) {
   }
   const cached = digestCache.get(category);
   if (cached && Date.now() - cached.at < 300000) return cached.items;
-  const sources = await Promise.all(digestFeeds[category].map(url => recentFeed(url, 3500)));
+  const sources = await Promise.all(digestFeeds[category].map(url => recentFeed(url, 3500, true)));
   const items = noDuplicateHeadlines(sources.flat().sort((a,b) => Date.parse(b.date) - Date.parse(a.date)), 6)
     .map(item => ({...item, topic: category}));
   if (items.length) digestCache.set(category, {at: Date.now(), items});

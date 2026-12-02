@@ -83,10 +83,10 @@ export default {
       const category = url.searchParams.get('category');
       if (category) {
         const items = await digestNews(category, timeZone);
-        return response({category, items: items.map(({title,url,date,topic}) => ({title,url,date,topic}))}, items.length ? 200 : 503, allowed);
+        return response({category, items: items.map(({title,url,date,topic,imageUrl}) => ({title,url,date,topic,imageUrl}))}, items.length ? 200 : 503, allowed);
       }
       const {items} = await worldNews(timeZone);
-      return response({items: items.map(({title,url,date}) => ({title,url,date}))}, items.length ? 200 : 503, allowed);
+      return response({items: items.map(({title,url,date,imageUrl}) => ({title,url,date,imageUrl}))}, items.length ? 200 : 503, allowed);
     }
     if (request.method === "GET" && url.pathname === "/health") return response({
       ok: true, service: "lumi-ai-api", liveTools: ["search","news","weather","calculate"], voiceConversation: true, voiceRecovery: 'split', imageGeneration: !!env.AI,

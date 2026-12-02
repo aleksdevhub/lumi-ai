@@ -1,3 +1,4 @@
+import {newsImageUrl} from './news-media.mjs?v=1';
 import {weatherRequest, imageRequest} from './intents.mjs?v=nova-reliability-1';
 import {normalizePersonalMemory, personalMemoryEntryLimit, personalMemoryKey, personalMemoryLimit, rememberRequest} from './personal-memory.mjs?v=1';
 import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePersonality, replyLanguages} from './assistant-settings.mjs?v=1';
@@ -1635,6 +1636,18 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const artIcon = newsNode('span');
     setIcon(artIcon, index % 2 ? 'sun' : 'bookmark');
     art.append(artIcon);
+    const coverUrl = newsImageUrl(item.imageUrl);
+    if (coverUrl) {
+      const cover = newsNode('img', 'digest-cover');
+      cover.alt = '';
+      cover.loading = 'lazy';
+      cover.decoding = 'async';
+      cover.referrerPolicy = 'no-referrer';
+      cover.addEventListener('load', () => art.classList.add('digest-art--covered'), {once: true});
+      cover.addEventListener('error', () => cover.remove(), {once: true});
+      art.append(cover);
+      cover.src = coverUrl;
+    }
     const copy = newsNode('div', 'digest-copy');
     const meta = newsNode('div', 'digest-meta');
     meta.append(newsNode('b', '', newsTopics[item.topic]), newsNode('span', '', newsTime(item.date)));
