@@ -1,36 +1,18 @@
 /* One material system for LUMI: optical chrome, frosted controls, and dense
    reading surfaces. Keep content and controls visually distinct. */
+/* Flat, denser reading surfaces and neutral translucent controls. */
 :root[data-palette] {
-  --ios-light: rgb(var(--liquid-rim) / .77);
-  --ios-line: color-mix(in srgb, var(--line) 75%, var(--ios-light));
-  --ios-glint: rgb(var(--liquid-rim) / .56);
-  --ios-low-light: rgb(var(--liquid-rim) / .18);
-  --ios-float: rgb(var(--liquid-shadow) / .12);
-  --ios-press-shadow: rgb(var(--liquid-shadow) / .13);
-  --ios-shell: linear-gradient(157deg, rgb(var(--liquid-rim) / .48), transparent 49%),
-    color-mix(in srgb, var(--tile) 96%, transparent);
-  --ios-control: linear-gradient(158deg, rgb(var(--liquid-rim) / .44), transparent 58%) var(--control);
-  --ios-chip: linear-gradient(151deg, rgb(var(--liquid-rim) / .60), transparent 71%) var(--tile);
-  --ios-active: linear-gradient(165deg, rgb(var(--liquid-rim) / .23), transparent 76%) var(--tile);
-  --ios-tint: color-mix(in srgb, var(--action) 95%, #211817);
-  --ios-tint-ink: var(--action-text);
-  --ios-tint-face: linear-gradient(159deg, rgb(var(--liquid-rim) / .11), transparent 63%) var(--ios-tint);
-  --ios-rim-shadow: inset 0 1px 0 var(--ios-glint), inset 0 -1px 0 var(--ios-low-light), 0 2px 6px var(--ios-float);
-  --ios-sheet-shadow: inset 0 1px 0 var(--ios-glint), 0 6px 16px var(--ios-float);
-  --ios-ease: cubic-bezier(.2,.72,.24,1);
-}
-:root[data-palette][data-theme="dark"] {
-  --ios-light: rgb(var(--liquid-rim) / .30);
-  --ios-glint: rgb(var(--liquid-rim) / .21);
-  --ios-low-light: rgb(var(--liquid-rim) / .08);
-  --ios-float: rgb(var(--liquid-shadow) / .30);
-  --ios-press-shadow: rgb(var(--liquid-shadow) / .34);
-  --ios-shell: linear-gradient(151deg, rgb(var(--liquid-rim) / .055), transparent 47%),
-    color-mix(in srgb, var(--tile) 97%, transparent);
-  --ios-control: linear-gradient(158deg, rgb(var(--liquid-rim) / .075), transparent 60%) var(--control);
-  --ios-chip: linear-gradient(151deg, rgb(var(--liquid-rim) / .105), transparent 71%) var(--tile);
-  --ios-active: linear-gradient(164deg, rgb(var(--liquid-rim) / .15), transparent 76%) var(--tile);
-  --ios-tint: var(--action);
+  --ios-line: color-mix(in srgb, var(--line) 54%, transparent);
+  --ios-shell: var(--tile);
+  --ios-control: var(--control);
+  --ios-chip: color-mix(in srgb, var(--control) 62%, transparent);
+  --ios-active: color-mix(in srgb, var(--control) 78%, var(--tile));
+  --ios-tint: color-mix(in srgb, var(--control) 88%, var(--action));
+  --ios-tint-ink: color-mix(in srgb, var(--action) 66%, var(--ink));
+  --ios-tint-face: var(--ios-tint);
+  --ios-rim-shadow: none;
+  --ios-sheet-shadow: none;
+  --ios-ease: ease-out;
 }
 
 /* Switch the reading canvas and its contrast together, not through an
@@ -47,28 +29,14 @@
   color: var(--ink);
 }
 :root[data-palette] .app-shell :where(.digest-summary, .profile-note) {
-  background: linear-gradient(146deg, var(--ios-low-light), transparent 61%) var(--sage);
+  background: var(--sage);
   color: var(--sage-ink);
 }
 :root[data-palette] .app-shell :where(.quick-card, .tool-card, .map-tile) {
+  background: var(--ios-shell);
   border: 1px solid var(--ios-line);
-  box-shadow: var(--ios-sheet-shadow);
+  box-shadow: none;
   color: var(--ink);
-}
-:root[data-palette] .app-shell :where(.quick-news, .quick-maps, .quick-weather, .tool-card, .map-tile) {
-  background:
-    radial-gradient(ellipse 75% 90% at 100% 0%, rgb(var(--liquid-field-a) / .16), transparent 80%),
-    var(--ios-shell);
-}
-:root[data-palette] .app-shell :where(.quick-maps, .map-tile:nth-child(2)) {
-  background:
-    radial-gradient(ellipse 80% 92% at 98% 0%, rgb(var(--liquid-field-c) / .18), transparent 80%),
-    var(--ios-shell);
-}
-:root[data-palette] .app-shell :where(.quick-weather, .map-tile:nth-child(4)) {
-  background:
-    radial-gradient(ellipse 80% 95% at 97% 0%, rgb(var(--liquid-field-b) / .19), transparent 80%),
-    var(--ios-shell);
 }
 :root[data-palette] .app-shell :where(.quick-icon, .row-icon, .quick-card .forward-icon, .service-icon, .map-tile-icon,
   .profile-orb, .sidebar-avatar, .tool-card > span) {
@@ -83,7 +51,7 @@
 }
 :root[data-palette] .app-shell :is(.message.system,.message.user) {
   border: 1px solid var(--ios-line);
-  box-shadow: inset 0 1px 0 var(--ios-low-light);
+  box-shadow: none;
 }
 :root[data-palette] .app-shell .message.system { background-color: var(--tile); }
 :root[data-palette] .app-shell .message.user { background-color: var(--sage); }
@@ -95,7 +63,7 @@
   .daily-fields select, .personal-preference textarea, #reply-prefs, #pc-code, #daily-topic, #voice-gender,
   #onboarding input, #onboarding select, #personality-form select, #personality-form input, #personality-form textarea) {
   background-color: var(--control);
-  background-image: linear-gradient(170deg, var(--ios-low-light), transparent 58%);
+  background-image: none;
   border-color: var(--ios-line);
   color: var(--ink);
 }
@@ -107,19 +75,19 @@
   border-color: var(--ios-line);
   box-shadow: var(--ios-rim-shadow);
 }
-:root[data-palette] .app-shell .setting-segments { box-shadow: inset 0 1px 3px var(--ios-float); }
+:root[data-palette] .app-shell .setting-segments { box-shadow: none; }
 :root[data-palette] .app-shell .setting-segments input:checked + span {
   background: var(--ios-active);
   color: var(--ink);
   box-shadow: var(--ios-rim-shadow);
 }
 :root[data-palette] .app-shell :is(.palette-option, .model-option):has(input:checked) {
-  border-color: var(--action);
+  border-color: color-mix(in srgb, var(--line) 75%, var(--action));
   background: var(--ios-active);
-  box-shadow: inset 0 0 0 1px var(--action), var(--ios-rim-shadow);
+  box-shadow: none;
   color: var(--ink);
 }
-:root[data-palette] .app-shell .setting-humor input { box-shadow: inset 0 1px 4px var(--ios-float); }
+:root[data-palette] .app-shell .setting-humor input { box-shadow: none; }
 :root[data-palette] .app-shell .setting-humor input::after {
   border: 1px solid var(--ios-line);
   box-shadow: var(--ios-rim-shadow);
@@ -146,18 +114,18 @@
 }
 :root[data-palette] .app-shell :is(.digest-filters button, .daily-topic-checks label, .news-source-choice):is([aria-pressed="true"],:has(input:checked)) {
   background: var(--ios-active);
-  border-color: var(--action);
-  box-shadow: inset 0 0 0 1px var(--action), var(--ios-rim-shadow);
+  border-color: color-mix(in srgb, var(--line) 76%, var(--action));
+  box-shadow: none;
   color: var(--ink);
   font-weight: 720;
 }
 :root[data-palette] .app-shell :where(.primary, .account-save, .model-done, #voice-start, #voice-send, #save-prefs,
   #pc-sync, #locate, .task-form button, .map-search button, #news-sources-save) {
   background: var(--ios-tint-face);
-  border: 1px solid color-mix(in srgb, var(--action) 85%, var(--line));
+  border: 1px solid var(--ios-line);
   color: var(--ios-tint-ink);
   border-radius: 999px;
-  box-shadow: inset 0 1px 0 var(--ios-glint), inset 0 -2px 4px var(--ios-press-shadow), 0 3px 8px var(--ios-float);
+  box-shadow: none;
 }
 :root[data-palette] .app-shell #chat-form .send {
   background: var(--ios-tint-face);
@@ -169,43 +137,41 @@
   border-color: var(--ios-line);
 }
 :root[data-palette] .app-shell :where(button, summary, a.map-tile, .palette-option) {
-  transition: background-color 150ms var(--ios-ease), border-color 150ms var(--ios-ease), transform 165ms var(--ios-ease), box-shadow 150ms var(--ios-ease);
+  transition: background-color 120ms var(--ios-ease), opacity 120ms var(--ios-ease);
 }
 :root[data-palette] .app-shell :where(button:not(:disabled), summary, a.map-tile, .palette-option):active {
-  transform: scale(.975);
-  transition-duration: 85ms;
+  opacity: .8;
 }
 :root[data-palette] .app-shell :where(button:disabled, input:disabled, select:disabled) { cursor: not-allowed; }
 
-/* Small floating dialogs can blur the content behind them. Drawer glass and
-   the main navigation already have their own distinct optical surfaces. */
+/* Small floating dialogs keep a quiet blur and high-opacity fill. */
 :root[data-palette] .app-shell :is(#model-picker, #onboarding, #voice-panel) {
   background: var(--ios-shell);
   border-color: var(--ios-line);
   color: var(--ink);
-  box-shadow: inset 0 1px 0 var(--ios-glint), 0 14px 40px rgb(var(--liquid-shadow) / .29);
+  box-shadow: 0 5px 20px var(--glass-shadow);
 }
 :root[data-palette] .app-shell #voice-panel .voice-screen {
-  background: radial-gradient(ellipse 85% 50% at 50% 5%, var(--ios-low-light), transparent 88%), var(--paper);
+  background: var(--paper);
   color: var(--ink);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root[data-palette] .app-shell :is(#model-picker, #onboarding) {
-    background: linear-gradient(152deg, var(--ios-low-light), transparent 52%), color-mix(in srgb, var(--tile) 90%, transparent);
-    -webkit-backdrop-filter: blur(17px) saturate(125%); backdrop-filter: blur(17px) saturate(125%);
+    background: color-mix(in srgb, var(--tile) 88%, transparent);
+    -webkit-backdrop-filter: blur(17px); backdrop-filter: blur(17px);
   }
 }
 @media (hover: hover) {
   :root[data-palette] .app-shell :where(.group-row, .privacy-card button, .dialog-link, .history-nav-row,
     .sidebar-profile, .text-button, .digest-action, .map-tile):not(:disabled):hover {
-    box-shadow: inset 0 0 0 100vmax var(--ios-low-light);
+    background-color: var(--control);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-palette] .app-shell :is(button, summary, a.map-tile, .palette-option, .model-option, .setting-segments span, .news-source-choice) {
     transition: none;
   }
-  :root[data-palette] .app-shell :is(button, summary, a.map-tile, .palette-option):active { transform: none; }
+
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   :root[data-palette] {
@@ -213,7 +179,7 @@
     --ios-control: var(--control);
     --ios-chip: var(--tile);
     --ios-active: var(--tile);
-    --ios-tint-face: var(--action);
+    --ios-tint-face: var(--control);
     --ios-sheet-shadow: none;
     --ios-rim-shadow: none;
   }

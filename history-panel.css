@@ -1,46 +1,44 @@
 /* Reference-inspired drawer; quiet text over tinted depth, glass at the floating dock. */
 :root[data-palette] #menu.history-drawer {
-  --drawer-base: #f7ede6; --drawer-end: #ead4cc; --drawer-glow: rgb(255 148 116 / 54%);
+  --drawer-base: #f7ede6;
   --drawer-ink: #231917; --drawer-muted: #59413c; --drawer-accent: #883722;
-  --drawer-fog: rgb(255 255 255 / 54%); --drawer-rim: rgb(255 255 255 / 88%);
-  --drawer-drop: rgb(101 45 30 / 18%); --drawer-scrim: rgb(33 20 24 / 50%);
+  --drawer-fog: rgb(255 255 255 / 62%); --drawer-rim: rgb(22 22 22 / 12%);
+  --drawer-scrim: rgb(33 20 24 / 50%);
   position: fixed; inset: 0 auto auto 0; width: min(390px, 92vw); height: var(--visible-height, 100dvh); max-height: none;
   padding: max(8px, env(safe-area-inset-top)) 17px 0; gap: 0; margin: 0; overflow: hidden;
   border: none; border-right: 1px solid var(--drawer-rim); border-radius: 0 24px 24px 0;
-  background: radial-gradient(75% 38% at 96% 6%, var(--drawer-glow), transparent 86%),
-              radial-gradient(80% 34% at 10% 100%, var(--drawer-glow), transparent 92%),
-              linear-gradient(155deg, var(--drawer-base) 10%, var(--drawer-end));
-  color: var(--drawer-ink); box-shadow: 12px 0 42px var(--drawer-drop);
+  background: var(--drawer-base);
+  color: var(--drawer-ink); box-shadow: 6px 0 16px var(--glass-shadow);
 }
 :root[data-theme='dark'] #menu.history-drawer {
-  --drawer-base: #211b1e; --drawer-end: #342223; --drawer-glow: rgb(173 58 47 / 47%);
+  --drawer-base: #211b1e;
   --drawer-ink: #fff5f1; --drawer-muted: #ebd8d0; --drawer-accent: #ffd6ca;
-  --drawer-fog: rgb(250 219 215 / 11%); --drawer-rim: rgb(255 236 231 / 47%);
-  --drawer-drop: rgb(14 6 8 / 42%); --drawer-scrim: rgb(10 5 10 / 61%);
+  --drawer-fog: rgb(255 255 255 / 14%); --drawer-rim: rgb(255 255 255 / 15%);
+  --drawer-scrim: rgb(10 5 10 / 61%);
 }
 :root[data-palette='deep-forest'] #menu.history-drawer {
-  --drawer-base: #eef4e8; --drawer-end: #cbd9c3; --drawer-glow: rgb(178 197 122 / 64%);
-  --drawer-ink: #17241b; --drawer-muted: #405745; --drawer-accent: #315239; --drawer-drop: rgb(30 53 33 / 17%);
+  --drawer-base: #eef4e8;
+  --drawer-ink: #17241b; --drawer-muted: #405745; --drawer-accent: #315239;
 }
 :root[data-palette='deep-forest'][data-theme='dark'] #menu.history-drawer {
-  --drawer-base: #111f19; --drawer-end: #21362c; --drawer-glow: rgb(62 125 82 / 54%);
-  --drawer-ink: #eef7ec; --drawer-muted: #e7f2e7; --drawer-accent: #d6fbe0; --drawer-drop: rgb(3 14 8 / 47%);
+  --drawer-base: #111f19;
+  --drawer-ink: #eef7ec; --drawer-muted: #e7f2e7; --drawer-accent: #d6fbe0;
 }
 :root[data-palette='ink-midnight'] #menu.history-drawer {
-  --drawer-base: #f4effb; --drawer-end: #d7d2ef; --drawer-glow: rgb(177 145 242 / 52%);
-  --drawer-ink: #211d37; --drawer-muted: #4a426b; --drawer-accent: #513985; --drawer-drop: rgb(47 39 85 / 18%);
+  --drawer-base: #f4effb;
+  --drawer-ink: #211d37; --drawer-muted: #4a426b; --drawer-accent: #513985;
 }
 :root[data-palette='ink-midnight'][data-theme='dark'] #menu.history-drawer {
-  --drawer-base: #17172a; --drawer-end: #2f2852; --drawer-glow: rgb(90 70 171 / 66%);
-  --drawer-ink: #f7f4ff; --drawer-muted: #eae5ff; --drawer-accent: #efe3ff; --drawer-drop: rgb(8 5 26 / 49%);
+  --drawer-base: #17172a;
+  --drawer-ink: #f7f4ff; --drawer-muted: #eae5ff; --drawer-accent: #efe3ff;
 }
 :root[data-palette='retro-terminal'] #menu.history-drawer {
-  --drawer-base: #f0f3f1; --drawer-end: #c8d6d1; --drawer-glow: rgb(92 218 151 / 55%);
-  --drawer-ink: #14251e; --drawer-muted: #365044; --drawer-accent: #17613c; --drawer-drop: rgb(27 55 38 / 19%);
+  --drawer-base: #f0f3f1;
+  --drawer-ink: #14251e; --drawer-muted: #365044; --drawer-accent: #17613c;
 }
 :root[data-palette='retro-terminal'][data-theme='dark'] #menu.history-drawer {
-  --drawer-base: #16161a; --drawer-end: #21262b; --drawer-glow: rgb(33 117 85 / 58%);
-  --drawer-ink: #eafbf0; --drawer-muted: #e1f4e7; --drawer-accent: #c1ffcf; --drawer-drop: rgb(4 14 9 / 48%);
+  --drawer-base: #16161a;
+  --drawer-ink: #eafbf0; --drawer-muted: #e1f4e7; --drawer-accent: #c1ffcf;
 }
 .telegram-fullscreen #menu.history-drawer { padding: max(8px, var(--lumi-safe-top)) 17px 0 max(17px, var(--lumi-safe-left)); }
 #menu.history-drawer::backdrop { background: var(--drawer-scrim); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
@@ -73,20 +71,25 @@
 #menu.history-drawer .menu-search input { font: 16px/1.4 system-ui,sans-serif; color: var(--drawer-ink); }
 #menu.history-drawer .menu-search input::placeholder { color: var(--drawer-muted); }
 #menu.history-drawer #clear-recent-search { min-width: 44px; min-height: 44px; color: var(--drawer-ink); }
-#menu.history-drawer .history-drawer-tools { position: absolute; display: flex; align-items: center; justify-content: space-between; gap: 8px; inset: auto 0 0; padding: 12px 13px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, var(--drawer-end), transparent); pointer-events: none; }
+#menu.history-drawer .history-drawer-tools { position: absolute; display: flex; align-items: center; justify-content: space-between; gap: 8px; inset: auto 0 0; padding: 12px 13px max(10px, env(safe-area-inset-bottom)); background: transparent; pointer-events: none; }
 .telegram-fullscreen #menu.history-drawer .history-drawer-tools { padding-bottom: max(10px, var(--lumi-safe-bottom)); }
 .keyboard-open #menu.history-drawer .history-drawer-tools { padding-bottom: 8px; }
 #menu.history-drawer .history-drawer-tools .history-glass {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   min-height: 50px; min-width: 50px; margin: 0; padding: 0; border: 1px solid var(--drawer-rim); border-radius: 999px;
-  color: var(--drawer-ink); background: var(--drawer-base); background: var(--drawer-fog); -webkit-backdrop-filter: blur(22px) saturate(1.35); backdrop-filter: blur(22px) saturate(1.35);
-  box-shadow: 0 7px 15px var(--drawer-drop), inset 0 1px 1px var(--drawer-rim), inset 0 -1px 0 color-mix(in srgb, var(--drawer-rim) 65%, transparent); pointer-events: auto;
+  color: var(--drawer-ink); background: var(--drawer-base);
+  box-shadow: 0 3px 12px var(--glass-shadow); pointer-events: auto;
 }
-#menu.history-drawer .history-drawer-tools .history-glass::before { content: ''; position: absolute; inset: 2px 6px auto; height: 14px; border-radius: inherit; background: linear-gradient(var(--drawer-rim), transparent); opacity: .34; pointer-events: none; }
 #menu.history-drawer .history-drawer-tools .new-chat.history-glass {
   flex: 0 1 160px; width: auto; padding: 0 10px; color: var(--drawer-ink);
-  background: color-mix(in srgb, var(--drawer-accent) 24%, var(--drawer-base));
+  background: var(--drawer-fog);
   font: 730 clamp(12px, 4vw, 16px)/1.1 system-ui,sans-serif;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #menu.history-drawer .history-drawer-tools .history-glass {
+    background: color-mix(in srgb, var(--drawer-base) 58%, var(--drawer-fog));
+    -webkit-backdrop-filter: blur(17px); backdrop-filter: blur(17px);
+  }
 }
 #menu.history-drawer .history-drawer-tools .history-tools-secondary { gap: 0; padding-inline: 3px; }
 #menu.history-drawer .history-tools-secondary button { min-width: 44px; height: 44px; background: transparent; color: var(--drawer-ink); }

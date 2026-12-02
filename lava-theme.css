@@ -1,12 +1,10 @@
 /* Palette overrides sit after the app's existing light and dark tokens. */
-:root[data-palette="lava"] { --lava-glow: rgb(232 85 63 / 15%); }
 :root[data-palette="lava"][data-theme="light"] {
   --quiet: #62574c;
   --muted: var(--quiet);
 }
 :root[data-palette="lava"][data-theme="dark"] {
   --action-text: #160c08;
-  --lava-glow: rgb(240 120 98 / 13%);
 }
 
 :root[data-palette="deep-forest"] {
@@ -33,7 +31,6 @@
   --action-text: #fffdf5;
   --wash: #dbe8d5;
   --lift: #f5e9c9;
-  --lava-glow: rgb(157 184 154 / 28%);
 }
 :root[data-palette="deep-forest"][data-theme="dark"] {
   --paper: #0f1a14;
@@ -59,7 +56,6 @@
   --action-text: #0f1a14;
   --wash: #203d2a;
   --lift: #392f1c;
-  --lava-glow: rgb(157 184 154 / 15%);
 }
 
 :root[data-palette="ink-midnight"] {
@@ -86,7 +82,6 @@
   --action-text: #ffffff;
   --wash: #e2def6;
   --lift: #fce4d6;
-  --lava-glow: rgb(184 179 232 / 29%);
 }
 :root[data-palette="ink-midnight"][data-theme="dark"] {
   --paper: #12141f;
@@ -112,7 +107,6 @@
   --action-text: #12141f;
   --wash: #2a2a4d;
   --lift: #3d2c31;
-  --lava-glow: rgb(184 179 232 / 15%);
 }
 
 :root[data-palette="retro-terminal"] {
@@ -139,7 +133,6 @@
   --action-text: #fafff9;
   --wash: #d6eed9;
   --lift: #fae9cf;
-  --lava-glow: rgb(61 255 140 / 15%);
 }
 :root[data-palette="retro-terminal"][data-theme="dark"] {
   --paper: #16161a;
@@ -165,7 +158,6 @@
   --action-text: #16161a;
   --wash: #1d3828;
   --lift: #392921;
-  --lava-glow: rgb(61 255 140 / 13%);
 }
 
 .palette-control { margin-top: 21px; }
@@ -247,34 +239,6 @@
 [data-theme="dark"] [data-palette-preview="ink-midnight"] { --swatch-1: #12141f; --swatch-2: #ffffff; }
 [data-theme="dark"] [data-palette-preview="retro-terminal"] { --swatch-1: #16161a; --swatch-2: #1f1f24; }
 
-/* Restrained, static glass on chrome only. Text remains on solid tiles. */
-:root[data-palette] .app-shell {
-  background: radial-gradient(ellipse at 86% 0, var(--lava-glow), transparent 49%), var(--paper);
-}
-:root[data-palette] main:has(#home.active) {
-  background: radial-gradient(ellipse at 91% 3%, var(--lava-glow), transparent 61%), var(--paper);
-}
-:root[data-palette] :is(.bottom-nav, #chat-form.composer, .topbar.chat-toolbar) {
-  background-color: var(--tile);
-  border-color: var(--line);
-}
-@supports (color: color-mix(in srgb, white, black)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-palette] :is(.bottom-nav, #chat-form.composer, .topbar.chat-toolbar) {
-    background-color: color-mix(in srgb, var(--tile) 91%, transparent);
-    box-shadow: 0 5px 16px rgb(0 0 0 / 8%), inset 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
-    backdrop-filter: blur(12px) saturate(115%);
-    -webkit-backdrop-filter: blur(12px) saturate(115%);
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-palette] :is(.app-shell, main:has(#home.active)) { background: var(--paper); }
-  :root[data-palette] :is(.bottom-nav, #chat-form.composer, .topbar.chat-toolbar) {
-    background-color: var(--tile);
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .palette-option { transition: none; }
 }

@@ -1,91 +1,40 @@
-/* Liquid glass chrome. Keep information surfaces and message text opaque. */
-:root {
-  --liquid-field-a: 255 148 116;
-  --liquid-field-b: 241 188 130;
-  --liquid-field-c: 231 115 147;
-  --liquid-fill: 255 250 242;
-  --liquid-rim: 255 255 255;
-  --liquid-shadow: 111 49 40;
-  --liquid-field-opacity: .55;
-  --liquid-alpha: .59;
-  --liquid-field-base: var(--paper);
+/* Clear, neutral glass. Any colour comes from the real content underneath,
+   not from coloured lighting baked onto the panes. */
+:root[data-palette] {
+  --clear-glass: 62%;
+  --glass-edge: rgb(26 26 26 / 10%);
+  --glass-sheen: rgb(255 255 255 / 54%);
+  --glass-shadow: rgb(0 0 0 / 8%);
+  --glass-dock-space: calc(84px + env(safe-area-inset-bottom));
 }
-:root[data-palette="deep-forest"] {
-  --liquid-field-a: 143 202 156;
-  --liquid-field-b: 232 202 113;
-  --liquid-field-c: 126 186 166;
-  --liquid-fill: 248 252 239;
-  --liquid-shadow: 30 81 60;
+:root[data-palette][data-theme="dark"] {
+  --clear-glass: 63%;
+  --glass-edge: rgb(255 255 255 / 14%);
+  --glass-sheen: rgb(255 255 255 / 15%);
+  --glass-shadow: rgb(0 0 0 / 20%);
 }
-:root[data-palette="ink-midnight"] {
-  --liquid-field-a: 157 152 233;
-  --liquid-field-b: 255 180 134;
-  --liquid-field-c: 139 171 242;
-  --liquid-fill: 250 247 255;
-  --liquid-shadow: 61 46 114;
-}
-:root[data-palette="retro-terminal"] {
-  --liquid-field-a: 109 211 153;
-  --liquid-field-b: 238 174 103;
-  --liquid-field-c: 104 182 140;
-  --liquid-fill: 246 255 247;
-  --liquid-shadow: 34 85 61;
-}
-:root[data-theme="dark"] {
-  --liquid-fill: 38 29 28;
-  --liquid-rim: 255 219 197;
-  --liquid-shadow: 7 3 6;
-  --liquid-field-opacity: .37;
-  --liquid-alpha: .48;
-}
-:root[data-theme="dark"][data-palette="deep-forest"] {
-  --liquid-fill: 17 40 31;
-  --liquid-rim: 214 242 219;
-}
-:root[data-theme="dark"][data-palette="ink-midnight"] {
-  --liquid-fill: 27 29 52;
-  --liquid-rim: 226 222 255;
-}
-:root[data-theme="dark"][data-palette="retro-terminal"] {
-  --liquid-fill: 22 32 28;
-  --liquid-rim: 211 254 229;
-}
-
-/* Deliberately use separate light fields near both chrome edges so the panes
-   refract real colour, rather than blurring a flat, nearly opaque background. */
-:root[data-palette] :is(.app-shell, main:has(#home.active)) {
-  background:
-    radial-gradient(ellipse 75% 24% at 2% 102%, rgb(var(--liquid-field-b) / var(--liquid-field-opacity)), transparent 100%),
-    radial-gradient(ellipse 74% 27% at 98% 103%, rgb(var(--liquid-field-c) / var(--liquid-field-opacity)), transparent 100%),
-    radial-gradient(ellipse 84% 29% at 92% -4%, rgb(var(--liquid-field-a) / var(--liquid-field-opacity)), transparent 100%),
-    var(--liquid-field-base);
-}
+:root[data-palette] :is(.app-shell, main:has(#home.active)) { background: var(--paper); }
 :root[data-palette] .dock { background: transparent; }
-
+:root[data-palette] .app-shell:not(.keyboard-open):has(.view.active:not(#chat)) > main {
+  grid-row: 2 / 4;
+  grid-column: 1;
+  scroll-padding-bottom: var(--glass-dock-space);
+}
+:root[data-palette] .app-shell:not(.keyboard-open):has(.view.active:not(#chat)) > main > .view.active {
+  margin-bottom: var(--glass-dock-space);
+}
+:root[data-palette] .app-shell:not(.keyboard-open):has(.view.active:not(#chat)) > .dock {
+  grid-column: 1;
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+:root[data-palette] .dock .bottom-nav { pointer-events: auto; }
 :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer) {
   position: relative;
-  isolation: isolate;
-  border: 1px solid var(--line);
-  border-color: rgb(var(--liquid-rim) / .64);
-  background:
-    radial-gradient(ellipse 80% 130% at 7% 0%, rgb(var(--liquid-rim) / .42), transparent 61%),
-    linear-gradient(118deg, rgb(var(--liquid-field-a) / .15), transparent 37%, rgb(var(--liquid-field-b) / .13) 97%),
-    var(--tile);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--liquid-rim) / .84),
-    inset 0 -3px 4px rgb(var(--liquid-rim) / .28),
-    0 8px 22px rgb(var(--liquid-shadow) / .17);
-}
-:root[data-palette][data-theme="dark"] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer) {
-  border-color: rgb(var(--liquid-rim) / .32);
-  background:
-    radial-gradient(ellipse 72% 112% at 7% 0%, rgb(var(--liquid-rim) / .20), transparent 56%),
-    linear-gradient(118deg, rgb(var(--liquid-field-a) / .15), transparent 44%, rgb(var(--liquid-field-b) / .13) 97%),
-    var(--tile);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--liquid-rim) / .43),
-    inset 0 -2px 6px rgb(var(--liquid-rim) / .16),
-    0 9px 24px rgb(var(--liquid-shadow) / .40);
+  border: 1px solid var(--glass-edge);
+  background: var(--tile);
+  box-shadow: inset 0 1px 0 var(--glass-sheen), 0 3px 12px var(--glass-shadow);
 }
 :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar) {
   width: min(calc(100% - 24px), 540px);
@@ -93,91 +42,32 @@
   border-radius: 21px;
 }
 :root[data-palette] .bottom-nav { border-radius: 26px; }
-
-/* Specular edges have differing widths and offsets, not just a uniform ring. */
-:root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer)::before,
-:root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer)::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  height: 2px;
-  border-radius: 50%;
-}
-:root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer)::before {
-  inset: 0 36% auto 5%;
-  background: linear-gradient(90deg, transparent, rgb(var(--liquid-rim) / .96) 24%, rgb(var(--liquid-rim) / .16) 82%, transparent);
-}
-:root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer)::after {
-  inset: auto 7% 1px 47%;
-  background: linear-gradient(90deg, transparent, rgb(var(--liquid-rim) / .64) 75%, transparent);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports (color: color-mix(in srgb, white, black)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer) {
-    background:
-      radial-gradient(ellipse 72% 110% at 7% 0%, rgb(var(--liquid-rim) / .68), transparent 58%),
-      linear-gradient(118deg, rgb(var(--liquid-field-a) / .22), transparent 42%, rgb(var(--liquid-field-b) / .19) 97%),
-      rgb(var(--liquid-fill) / var(--liquid-alpha));
-    -webkit-backdrop-filter: blur(14px) saturate(170%);
-    backdrop-filter: blur(14px) saturate(170%);
-  }
-  :root[data-palette][data-theme="dark"] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer) {
-    background:
-      radial-gradient(ellipse 72% 110% at 7% 0%, rgb(var(--liquid-rim) / .27), transparent 55%),
-      linear-gradient(118deg, rgb(var(--liquid-field-a) / .18), transparent 42%, rgb(var(--liquid-field-b) / .14) 97%),
-      rgb(var(--liquid-fill) / var(--liquid-alpha));
+    background: color-mix(in srgb, var(--tile) var(--clear-glass), transparent);
+    -webkit-backdrop-filter: blur(17px);
+    backdrop-filter: blur(17px);
   }
 }
-
-/* Tap deformation is deliberately local and ends immediately when released. */
-:root[data-palette] :is(.chat-toolbar .icon-button, .editorial-actions .icon-button, .bottom-nav .tab, #chat-form button) {
-  transition: transform 170ms cubic-bezier(.15, .7, .35, 1.45), box-shadow 150ms ease;
-}
-:root[data-palette] :is(.chat-toolbar .icon-button, .editorial-actions .icon-button, .bottom-nav .tab, #chat-form button):active {
-  transform: scale(.94);
-  transition-duration: 85ms;
-}
-:root[data-palette] :is(.bottom-nav .tab.active > span, #chat-form .send) {
-  box-shadow: inset 0 1px 0 rgb(var(--liquid-rim) / .55), inset 0 -2px 4px rgb(var(--liquid-shadow) / .20), 0 3px 10px rgb(var(--liquid-shadow) / .18);
-}
-/* Glass has variable brightness; keep the small chrome labels strong. */
-:root[data-palette] .bottom-nav .tab { color: var(--ink); }
-:root[data-palette] .bottom-nav .tab.active { color: var(--ink); }
-:root[data-palette] .chat-toolbar .model-trigger [data-model-label],
-:root[data-palette] .editorial-header .connection-label,
-:root[data-palette] #chat-form #chat-input::placeholder { color: var(--soft); }
 :root[data-palette] :is(.chat-toolbar .icon-button, .editorial-actions .icon-button) {
-  border: 1px solid rgb(var(--liquid-rim) / .40);
-  background: linear-gradient(160deg, rgb(var(--liquid-rim) / .19), transparent 74%), rgb(var(--liquid-fill) / .54);
-  box-shadow: inset 0 1px rgb(var(--liquid-rim) / .43);
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb, var(--control) 50%, transparent);
+  box-shadow: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-palette] :is(.chat-toolbar .icon-button, .editorial-actions .icon-button, .bottom-nav .tab, #chat-form button) {
-    transition: none;
-  }
-  :root[data-palette] :is(.chat-toolbar .icon-button, .editorial-actions .icon-button, .bottom-nav .tab, #chat-form button):active {
-    transform: none;
-  }
+:root[data-palette] .bottom-nav .tab { color: var(--ink); }
+:root[data-palette] .bottom-nav .tab.active { color: var(--ink); background: transparent; }
+:root[data-palette] .bottom-nav .tab.active > span {
+  color: color-mix(in srgb, var(--action) 74%, var(--ink));
+  background: color-mix(in srgb, var(--control) 74%, transparent);
+  box-shadow: none;
 }
+:root[data-palette] #chat-form.composer:focus-within { border-color: var(--glass-edge); }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  :root[data-palette] :is(.app-shell, main:has(#home.active), .dock) { background: var(--paper); }
-  :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer),
-  :root[data-palette][data-theme="dark"] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer),
-  :root[data-palette] :is(.chat-toolbar .icon-button, .editorial-actions .icon-button) {
-    border-color: var(--line);
-    background: var(--tile);
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer)::before,
-  :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer)::after {
-    display: none;
+  :root[data-palette] :is(.editorial-header, .topbar.chat-toolbar, .bottom-nav, #chat-form.composer) {
+    background: var(--tile); box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
-:root[data-palette] #chat-form.composer:focus-within { border-color: var(--action); }
 @media (forced-colors: active) {
   :root[data-palette] #chat-form.composer:focus-within { border-color: Highlight; }
 }
