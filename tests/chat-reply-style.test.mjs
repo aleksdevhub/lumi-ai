@@ -141,3 +141,58 @@ test('unavailable news article is reported without asking the model to invent de
   assert.match((await result.json()).reply, /Не удалось прочитать публикацию/);
   assert.deepEqual(calls, ['https://r.jina.ai/' + article]);
 });
+
+test('news discussion reads the publisher’s structured text directly before using the proxy', async t => {
+  const article = 'https://lenta.ru/news/2000/01/01/example/';
+  const articleText = 'По данным пресс-службы, по новому маршруту пройдут три трамвая. Первые рейсы отправятся утром.';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push(String(url));
+    if (String(url) === article) {
+      assert.equal(options.redirect, 'error');
+      const ld = JSON.stringify({'@type':'NewsArticle', url: article + '#article', headline:'Тестовая новость', articleBody:{'@type':'Text'}, text:articleText});
+      return new Response('<script type="application/ld+json">' + ld + '</script>', {headers:{'Content-Type':'text/html'}});
+    }
+    assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
+    assert.match(JSON.stringify(JSON.parse(options.body).contents), /по новому маршруту пройдут три трамвая/);
+    return Response.json({candidates: [{content: {parts: [{text: 'На маршруте будет три трамвая.'}]}}]});
+  });
+  const result = await post('/chat', {
+    model:'lumi-nova',
+    messages:[message('/прочитай ' + article + '?utm_source=test\nРазбери эту публикацию подробно по-русски.')],
+  });
+  assert.equal(result.status, 200);
+  const data = await result.json();
+  assert.equal(data.reply, 'На маршруте будет три трамвая.');
+  assert.equal(data.sources[0].url, article);
+  assert.equal(calls.length, 2);
+});
+
+test('blocked article falls back to the exact publisher RSS item and labels the result', async t => {
+  const article = 'https://lenta.ru/news/2000/01/01/example/';
+  const feed = 'https://lenta.ru/rss/news';
+  const date = new Date().toUTCString();
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url) === feed) {
+      const row = (link, excerpt) => '<item><title>Новость</title><link>' + link + '</link><description>' + excerpt + '</description><pubDate>' + date + '</pubDate></item>';
+      return new Response('<rss><channel>' + row(article+'different/', 'Чужой текст не должен попасть в модель.') +
+        row(article+'?utm_source=feed', 'Открытие маршрута подтверждено издателем.') + '</channel></rss>');
+    }
+    if ([article, 'https://r.jina.ai/' + article].includes(String(url))) return new Response('', {status:403});
+    assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
+    const parts = JSON.parse(options.body).contents.at(-1).parts;
+    assert.ok(parts.some(part => part.text.includes('Доступен только анонс редакции в RSS') && part.text.includes('Открытие маршрута подтверждено издателем.')));
+    assert.ok(parts.every(part => !part.text.includes('Чужой текст')));
+    return Response.json({candidates: [{content: {parts: [{text: 'Открытие подтверждено. Точной даты в анонсе нет.'}]}}]});
+  });
+  const result = await post('/chat', {
+    model:'lumi-flash',
+    messages:[message('/прочитай ' + article + '\nРазбери эту публикацию подробно по-русски.')],
+  });
+  const data = await result.json();
+  assert.equal(result.status, 200);
+  assert.match(data.reply, /^По анонсу редакции \(полный текст недоступен\):/);
+  assert.match(data.reply, /Точной даты в анонсе нет/);
+  assert.equal(data.sources[0].url,article);
+  assert.equal(data.note, undefined);
+});

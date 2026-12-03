@@ -317,15 +317,16 @@ async function answerWithModel(env, model, contents, preferences, memory, forceL
     if(call.name==='clarify') return {reply:String(call.args?.question||'Что нужно уточнить?').slice(0,400)};
     name=call.name;query=call.args?.query;
   }
-  const {evidence, ...result} = await lookupReply(name, query, question, context);
+  const {evidence, rssExcerpt, ...result} = await lookupReply(name, query, question, context);
   if (!evidence) return result;
   try {
     const prompt='Данные инструмента '+name+' для запроса '+JSON.stringify(query)+' получены '+date+'. '+
       'Ответь на исходный вопрос по этим данным. Поисковые выдержки и заголовки не являются полным текстом статьи. '+
+      (rssExcerpt ? 'Доступен только анонс редакции в RSS. Не выдавай его за прочитанную статью. Расскажи, что известно из анонса, и не добавляй неподтверждённых деталей. ' : '') +
       'Если данных мало, скажи об этом. Ссылки добавит приложение.\n'+JSON.stringify(evidence);
     const messages=[...contents.slice(0,-1),{role:'user',parts:[...last.parts,{text:prompt}]}];
     const summary=replyText(await respond(messages));
-    if(summary) result.reply=summary;
+    if(summary) result.reply=(rssExcerpt ? 'По анонсу редакции (полный текст недоступен):\n\n' : '') + summary;
   } catch { /* Keep the retrieved data available if the follow-up fails. */ }
   return result;
 }
@@ -452,8 +453,11 @@ async function lookupReply(name, query, question, context) {
   }
   if(!rows.length) return {reply:'Свежих результатов получить не удалось. Попробуй изменить запрос или повторить позже.'};
   const date = new Date().toISOString();
-  const reply = fallback(name,rows.map(r=>({...r,snippet:r.snippet?.slice(0,350)})));
+  const rssExcerpt = Boolean(page?.rssExcerpt);
+  const reply = (rssExcerpt ? 'По анонсу редакции (полный текст недоступен):\n\n' : '') +
+    fallback(name,rows.map(r=>({...r,snippet:r.snippet?.slice(0,350)})));
   return {reply, sources:rows.map(({title,url})=>({title,url})), checkedAt:date,
     evidence: rows.map(({url,...facts},i)=>({source:i+1,...facts})),
-    ...(page && {note:{title:page.title,url:page.url,date,excerpt:page.snippet.slice(0,450)}})};
+    ...(rssExcerpt && {rssExcerpt}),
+    ...(page && !rssExcerpt && {note:{title:page.title,url:page.url,date,excerpt:page.snippet.slice(0,450)}})};
 }

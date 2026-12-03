@@ -193,6 +193,88 @@ async function weather(city, coords) {
     current:data.current,units:data.current_units,daily:data.daily,dailyUnits:data.daily_units}];
 }
 
+const articlePublishers = new Map([
+  ['lenta.ru', [/^\/(?:news|articles)\//, ['https://lenta.ru/rss/news']]],
+  ['www.interfax.ru', [/^\/[a-z-]+\/\d+\/?$/i, ['https://www.interfax.ru/rss.asp']]],
+  ['www.bbc.com', [/^\/(?:news|sport|russian)\//, ['https://feeds.bbci.co.uk/russian/rss.xml', 'https://feeds.bbci.co.uk/news/world/rss.xml', 'https://feeds.bbci.co.uk/news/technology/rss.xml', 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', 'https://feeds.bbci.co.uk/sport/rss.xml']]],
+  ['www.bbc.co.uk', [/^\/(?:news|sport|russian)\//, ['https://feeds.bbci.co.uk/news/world/rss.xml', 'https://feeds.bbci.co.uk/news/technology/rss.xml', 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', 'https://feeds.bbci.co.uk/sport/rss.xml']]],
+  ['www.theguardian.com', [/^\/[a-z-]+\/\d{4}\//, ['https://www.theguardian.com/world/rss', ...Object.values(digestFeeds).flat().filter(feed => feed.startsWith('https://www.theguardian.com/'))]]],
+  ['www.rbc.ru', [/^\/[a-z_]+\/\d{2}\/\d{2}\/\d{4}\//i, [connectedNewsSource('rbc_news').feed]]],
+  ['habr.com', [/^\/(?:ru|en)\/(?:news|articles)\/\d+/i, [connectedNewsSource('habr_com_news').feed]]],
+]);
+
+async function readBoundedBody(response, limit) {
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let raw = '', received = 0;
+  try {
+    while (received < limit) {
+      const {value, done} = await reader.read();
+      if (done) return raw + decoder.decode();
+      const chunk = value.subarray(0, limit - received);
+      received += chunk.length;
+      raw += decoder.decode(chunk, {stream: true});
+    }
+    return raw + decoder.decode();
+  } finally { await reader.cancel(); }
+}
+
+function sameArticle(left, right) {
+  try {
+    const a = new URL(left), b = new URL(right);
+    return a.protocol === 'https:' && a.origin === b.origin &&
+      a.pathname.replace(/\/$/, '') === b.pathname.replace(/\/$/, '');
+  } catch { return false; }
+}
+
+function articleData(html, url) {
+  for (const [, json] of html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(json);
+      const entries = Array.isArray(parsed) ? parsed : [parsed, ...(Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [])];
+      for (const entry of entries) {
+        const types = [entry?.['@type']].flat();
+        if (!types.some(type => /^(?:Article|NewsArticle|ReportageNewsArticle|BlogPosting|AnalysisNewsArticle|LiveBlogPosting)$/.test(type))) continue;
+        const id = typeof entry.url === 'string' ? entry.url : entry.mainEntityOfPage?.['@id'];
+        if (typeof id === 'string' && !sameArticle(id, url)) continue;
+        const title = typeof entry.headline === 'string' ? plain(entry.headline).slice(0, 200) : '';
+        const value = typeof entry.articleBody === 'string' ? entry.articleBody : entry.text;
+        const snippet = typeof value === 'string' ? plain(value).slice(0, 10000) : '';
+        if (title && snippet.length >= 80) return {title, url, snippet};
+      }
+    } catch { /* Ignore malformed structured data. */ }
+  }
+  return null;
+}
+
+async function fromPublisher(url) {
+  try {
+    const response = await fetch(url.href, {headers: {'User-Agent': agent, Accept: 'text/html'}, signal: AbortSignal.timeout(5500), redirect: 'error'});
+    if (!response.ok || !response.body || !response.headers.get('Content-Type')?.toLowerCase().includes('text/html')) return null;
+    return articleData(await readBoundedBody(response, 524288), url.href);
+  } catch { return null; }
+}
+
+async function fromPublisherFeed(url, feeds) {
+  const lists = await Promise.all(feeds.map(feed => recentFeed(feed, 3500)));
+  const item = lists.flat().find(row => sameArticle(row.url, url.href) && row.snippet.length >= 25);
+  return item ? {title: item.title, url: url.href, snippet: item.snippet, date: item.date, rssExcerpt: true} : null;
+}
+
+async function proxyPage(url) {
+  try {
+    const res = await fetch('https://r.jina.ai/' + url.href, {
+      headers: {Accept: 'text/plain'}, signal: AbortSignal.timeout(9000), redirect: 'error',
+    });
+    if (!res.ok || !res.body) return null;
+    const raw = await readBoundedBody(res, 60000);
+    const start = raw.indexOf('Markdown Content:');
+    if (start < 0 || /Warning: Target URL returned error|checking your browser|verify you are human/i.test(raw.slice(0,1500))) return null;
+    const snippet = raw.slice(start+17).trim().slice(0,10000);
+    if (snippet.length < 40) return null;
+    return {title: (raw.match(/^Title:\s*(.+)$/m)?.[1] || url.hostname).slice(0,160), url: url.href, snippet};
+  } catch { return null; }
+}
+
 export async function readPage(address) {
   let url;
   try { url = new URL(address); } catch { return null; }
@@ -202,26 +284,16 @@ export async function readPage(address) {
       /\.(localhost|local|internal|test|invalid|lan|home|onion)$/i.test(host) ||
       [...url.searchParams.keys()].some(k => /token|key|auth|sign|session|code|pass|secret/i.test(k))) return null;
   url.hash = '';
-  try {
-    const res = await fetch('https://r.jina.ai/'+url.href,{
-      headers:{Accept:'text/plain'}, signal:AbortSignal.timeout(14000), redirect:'error'
-    });
-    if (!res.ok || !res.body) return null;
-    const reader=res.body.getReader(), decoder=new TextDecoder();
-    let raw='';
-    try {
-      while(raw.length<15000) {
-        const {value,done}=await reader.read();
-        if(done) break;
-        raw+=decoder.decode(value.subarray(0,60000),{stream:true});
-      }
-    } finally { await reader.cancel(); }
-    const start=raw.indexOf('Markdown Content:');
-    if(start<0 || /Warning: Target URL returned error|checking your browser|verify you are human/i.test(raw.slice(0,1500))) return null;
-    const snippet=raw.slice(start+17).trim().slice(0,10000);
-    if(snippet.length<40) return null;
-    return {title:(raw.match(/^Title:\s*(.+)$/m)?.[1]||host).slice(0,160),url:url.href,snippet};
-  } catch {return null;}
+  const publisher = articlePublishers.get(host);
+  if (!publisher || !publisher[0].test(url.pathname)) return proxyPage(url);
+
+  // Try the publisher before an external reader. Direct requests never follow redirects
+  // or forward arbitrary query parameters to recognized publishers.
+  const canonical = new URL(url.origin + url.pathname);
+  const article = await fromPublisher(canonical);
+  if (article) return article;
+  const [viaProxy, viaFeed] = await Promise.all([proxyPage(canonical), fromPublisherFeed(canonical, publisher[1])]);
+  return viaProxy || viaFeed;
 }
 
 export async function lookup(kind,query) {
