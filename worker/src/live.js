@@ -1,5 +1,6 @@
 import {rssImageUrl} from '../../news-media.mjs';
 import {connectedNewsSource} from '../../news-sources.mjs';
+import {newsContextSeed} from './news-context-seed.js';
 
 const agent = 'LumiAssistant/1.0 (+https://github.com/aleksdevhub/lumi-ai)';
 
@@ -279,6 +280,39 @@ async function fromPublisherFeed(url, feeds) {
   return feedArticle(matches.find(row => row.snippet.length >= 25) || matches[0], url);
 }
 
+const contextSnapshotUrl = 'https://raw.githubusercontent.com/aleksdevhub/lumi-ai/news-context/latest.json';
+let snapshotCache = {at: 0, items: []};
+let snapshotRequest;
+function knownSnapshotItem(rows, url) {
+  const match = rows.find(row => row && sameArticle(row.url, url.href) &&
+    typeof row.title === 'string' && typeof row.snippet === 'string' && row.snippet.length >= 60 &&
+    Number.isFinite(Date.parse(row.date)) && Math.abs(Date.now() - Date.parse(row.date)) < 7 * 86400000);
+  return match ? {title: match.title.slice(0,200), url: url.href, snippet: match.snippet.slice(0,240),
+    date: match.date, snapshotExcerpt: true, reader: 'snapshot'} : null;
+}
+
+async function fromNewsSnapshot(url) {
+  const seed = knownSnapshotItem(newsContextSeed, url);
+  if (seed) return seed;
+  if (Date.now() - snapshotCache.at > 120000) {
+    snapshotRequest ||= (async () => {
+      try {
+        const response = await fetch(contextSnapshotUrl, {headers: {Accept:'application/json'}, redirect:'error', signal: AbortSignal.timeout(2500)});
+        if (!response.ok || !response.body) return;
+        const decoded = JSON.parse(await readBoundedBody(response, 524288));
+        if (Array.isArray(decoded)) snapshotCache.items = decoded.slice(0,240);
+      } catch {
+        // Keep the last snapshot on a transient error.
+      } finally {
+        snapshotCache.at = Date.now();
+        snapshotRequest = null;
+      }
+    })();
+    await snapshotRequest;
+  }
+  return knownSnapshotItem(snapshotCache.items, url);
+}
+
 async function proxyPage(url) {
   try {
     const res = await fetch('https://r.jina.ai/' + url.href, {
@@ -311,12 +345,13 @@ export async function readPage(address, feedItem = null) {
   const canonical = new URL(url.origin + url.pathname);
   const article = await fromPublisher(canonical);
   if (article) return article;
-  const [viaMobile, viaProxy, viaFeed] = await Promise.all([
+  const [viaMobile, viaProxy, viaFeed, viaSnapshot] = await Promise.all([
     host === 'lenta.ru' ? fromPublisher(canonical, true) : null,
     proxyPage(canonical),
     feedItem && sameArticle(feedItem.url, canonical.href) ? feedArticle(feedItem, canonical) : fromPublisherFeed(canonical, publisher[1]),
+    host === 'lenta.ru' ? fromNewsSnapshot(canonical) : null,
   ]);
-  return viaMobile || viaProxy || viaFeed;
+  return viaMobile || viaProxy || viaSnapshot || viaFeed;
 }
 
 export async function lookup(kind,query) {

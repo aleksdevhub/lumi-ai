@@ -173,6 +173,7 @@ test('blocked article falls back to the exact publisher RSS item and labels the 
   const feed = 'https://lenta.ru/rss/news';
   const date = new Date().toUTCString();
   t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).startsWith('https://raw.githubusercontent.com/')) return new Response('', {status:404});
     if (String(url) === feed) {
       const row = (link, excerpt) => '<item><title>Новость</title><link>' + link + '</link><description>' + excerpt + '</description><pubDate>' + date + '</pubDate></item>';
       return new Response('<rss><channel>' + row(article+'different/', 'Чужой текст не должен попасть в модель.') +
@@ -201,6 +202,7 @@ test('uses the publisher’s mobile article even when both the ordinary page and
   const article = 'https://lenta.ru/news/2000/01/01/example/';
   const content = 'Полный текст мобильной страницы издателя сообщает, что испытания завершились 14 мая. Других дат в материале нет.';
   t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).startsWith('https://raw.githubusercontent.com/')) return new Response('', {status:404});
     if (url === article + 'amp/') {
       const html = '<h1 class="b-topic__title">Тестовая публикация</h1><div class="b-topic__body"><p>' + content + '</p></div><div class="b-topic__footer"><p>Чужой материал</p></div>';
       return new Response(html, {headers:{'Content-Type':'text/html'}});
@@ -224,6 +226,7 @@ test('uses the publisher’s mobile article even when both the ordinary page and
 test('if only the exact RSS headline exists, cites it without calling the model', async t => {
   const article = 'https://lenta.ru/news/2000/01/01/example/';
   t.mock.method(globalThis, 'fetch', async url => {
+    if (String(url).startsWith('https://raw.githubusercontent.com/')) return new Response('', {status:404});
     if (url === 'https://lenta.ru/rss/news') return new Response('<rss><channel><item><title>Точный заголовок</title><link>' + article +
       '</link><description/><pubDate>' + new Date().toUTCString() + '</pubDate></item></channel></rss>');
     assert.ok([article, article+'amp/', 'https://r.jina.ai/'+article].includes(url));

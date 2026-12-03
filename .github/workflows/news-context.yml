@@ -1,0 +1,45 @@
+name: Refresh LUMI news context
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '12,42 * * * *'
+  push:
+    branches: [main]
+    paths: ['scripts/news-context.py', '.github/workflows/news-context.yml']
+permissions:
+  contents: write
+concurrency:
+  group: lumi-news-context
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save short excerpts on the dedicated data branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          scratch="$(mktemp -d)"
+          if git ls-remote --exit-code origin refs/heads/news-context >/dev/null; then
+            git fetch --depth 1 origin refs/heads/news-context
+            git show FETCH_HEAD:latest.json > "$scratch/latest.json"
+            parent="$(git rev-parse FETCH_HEAD)"
+          else
+            rc=$?
+            test "$rc" = 2
+            parent=""
+          fi
+          python3 scripts/news-context.py "$scratch/latest.json"
+          blob="$(git hash-object -w "$scratch/latest.json")"
+          tree="$(printf '100644 blob %s\tlatest.json\n' "$blob" | git mktree)"
+          if [ -n "$parent" ]; then
+            [ "$tree" != "$(git rev-parse "$parent^{tree}")" ] || exit 0
+            next="$(git commit-tree "$tree" -p "$parent" -m 'Refresh public news excerpts')"
+          else
+            next="$(git commit-tree "$tree" -m 'Add public news excerpts')"
+          fi
+          git push origin "$next:refs/heads/news-context"

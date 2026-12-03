@@ -317,16 +317,17 @@ async function answerWithModel(env, model, contents, preferences, memory, forceL
     if(call.name==='clarify') return {reply:String(call.args?.question||'Что нужно уточнить?').slice(0,400)};
     name=call.name;query=call.args?.query;
   }
-  const {evidence, rssExcerpt, ...result} = await lookupReply(name, query, question, context);
+  const {evidence, rssExcerpt, snapshotExcerpt, ...result} = await lookupReply(name, query, question, context);
   if (!evidence) return result;
   try {
     const prompt='Данные инструмента '+name+' для запроса '+JSON.stringify(query)+' получены '+date+'. '+
       'Ответь на исходный вопрос по этим данным. Поисковые выдержки и заголовки не являются полным текстом статьи. '+
       (rssExcerpt ? 'Доступен только анонс редакции в RSS. Не выдавай его за прочитанную статью. Расскажи, что известно из анонса, и не добавляй неподтверждённых деталей. ' : '') +
+      (snapshotExcerpt ? 'Доступен только краткий фрагмент материала. Объясни его без домыслов. Отделяй заявления участников от проверенных фактов и не выдавай фрагмент за полную статью. ' : '') +
       'Если данных мало, скажи об этом. Ссылки добавит приложение.\n'+JSON.stringify(evidence);
     const messages=[...contents.slice(0,-1),{role:'user',parts:[...last.parts,{text:prompt}]}];
     const summary=replyText(await respond(messages));
-    if(summary) result.reply=(rssExcerpt ? 'По анонсу редакции (полный текст недоступен):\n\n' : '') + summary;
+    if(summary) result.reply=articleExcerptLabel(rssExcerpt, snapshotExcerpt) + summary;
   } catch { /* Keep the retrieved data available if the follow-up fails. */ }
   return result;
 }
@@ -418,6 +419,12 @@ async function answerWithTools(respond, contents, modelParts, calls, question, c
   return {reply, ...(sources.length && {sources, checkedAt: new Date().toISOString()}), ...(weather && {weather}), ...(note && {note})};
 }
 
+function articleExcerptLabel(rssExcerpt, snapshotExcerpt) {
+  if (rssExcerpt) return 'По анонсу редакции (полный текст недоступен):\n\n';
+  if (snapshotExcerpt) return 'По доступному фрагменту публикации:\n\n';
+  return '';
+}
+
 async function lookupReply(name, query, question, context) {
   if (name === 'weather') {
     const timing = weatherRequest(question);
@@ -460,10 +467,12 @@ async function lookupReply(name, query, question, context) {
   if(!rows.length) return {reply:'Свежих результатов получить не удалось. Попробуй изменить запрос или повторить позже.'};
   const date = new Date().toISOString();
   const rssExcerpt = Boolean(page?.rssExcerpt);
-  const reply = (rssExcerpt ? 'По анонсу редакции (полный текст недоступен):\n\n' : '') +
+  const snapshotExcerpt = Boolean(page?.snapshotExcerpt);
+  const reply = articleExcerptLabel(rssExcerpt, snapshotExcerpt) +
     fallback(name,rows.map(r=>({...r,snippet:r.snippet?.slice(0,350)})));
   return {reply, sources:rows.map(({title,url})=>({title,url})), checkedAt:date,
     evidence: rows.map(({url,reader,...facts},i)=>({source:i+1,...facts})),
     ...(rssExcerpt && {rssExcerpt}),
-    ...(page && !rssExcerpt && {note:{title:page.title,url:page.url,date,excerpt:page.snippet.slice(0,450)}})};
+    ...(snapshotExcerpt && {snapshotExcerpt}),
+    ...(page && !rssExcerpt && !snapshotExcerpt && {note:{title:page.title,url:page.url,date,excerpt:page.snippet.slice(0,450)}})};
 }
