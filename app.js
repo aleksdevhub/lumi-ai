@@ -1,3 +1,4 @@
+import {createNewsMarks, newsMarkLimit, newsMarkUrl} from './news-marks.mjs?v=1';
 import {newsImageUrl} from './news-media.mjs?v=2';
 import {newsSourceLimit, newsSourceCatalog, connectedNewsSource, normalizeNewsSource, createNewsSourcePreferences, mergePersonalNews} from './news-sources.mjs?v=1';
 import {weatherRequest, imageRequest} from './intents.mjs?v=nova-reliability-1';
@@ -13,6 +14,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     weather: '<path d="M7 18h11a4 4 0 0 0 0-8h-1.5a5 5 0 0 0-9.6 1.1A3.5 3.5 0 0 0 7 18Z"/>',
     forward: '<path d="M4 12h15m-5-5 5 5-5 5"/>',
     bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+    heart: '<path d="M20.8 8.6c0 3.4-3.4 6.3-8.8 10.1C6.6 14.9 3.2 12 3.2 8.6a4.4 4.4 0 0 1 8.8-1 4.4 4.4 0 0 1 8.8 1z"/>',
     edit: '<path d="m14 5 5 5M4 20l5-1L20 8l-5-5L4 14z"/>',
   });
   function svgIcon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]||iconPaths.spark}</svg>`}
@@ -1623,6 +1625,10 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const relativeTime = new Intl.RelativeTimeFormat('ru', {numeric: 'auto'});
   const newsList = $('#news-list');
   let newsCategory = 'all', newsRender = 0;
+  const newsMarks = createNewsMarks({id: tg?.initData ? telegramId : null,
+    cloud: tg?.isVersionAtLeast?.('6.9') === false ? null : tg?.CloudStorage, storage: localStorage});
+  let marksState, marksLoad;
+  const pendingNewsMarks = new Map();
   function fetchNews(category) {
     const cached = newsCache.get(category);
     if (cached && Date.now() - cached.at < 300000) return Promise.resolve(cached.items);
@@ -1927,6 +1933,89 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       if (newsDiscussions.get(item.url) === target) newsDiscussions.delete(item.url);
     }
   }
+  function paintNewsMark(button, url, kind) {
+    const active = kind === 'like' ? marksState?.liked.has(url) : marksState?.saved.has(url);
+    button.setAttribute('aria-pressed', String(Boolean(active)));
+    button.title = kind === 'like' ? (active ? 'Убрать лайк' : 'Поставить лайк') :
+      (active ? 'Убрать из сохранённых' : 'Сохранить новость');
+    button.disabled = Boolean(pendingNewsMarks.get(url)?.has(kind));
+  }
+
+  function paintNewsMarks(changedUrl) {
+    for (const button of newsList.querySelectorAll('[data-news-mark]')) {
+      const url = button.closest('[data-news-story]').dataset.newsStory;
+      if (!changedUrl || url === changedUrl) paintNewsMark(button,url,button.dataset.newsMark);
+    }
+  }
+
+  function loadMarks() {
+    if (marksState || !newsMarks) return Promise.resolve(marksState);
+    marksLoad ||= newsMarks.load().then(state => {
+      marksState = state;
+      paintNewsMarks();
+      return state;
+    }).finally(() => { marksLoad = null; });
+    return marksLoad;
+  }
+
+  function renderSavedNews(focusIndex) {
+    const items = [...(marksState?.saved.values() || [])].sort((a,b) => b.savedAt - a.savedAt);
+    newsList.replaceChildren(...(items.length ? items.map(newsCard) :
+      [newsNode('p','empty','Здесь будут новости, которые ты сохранишь. Нажми на закладку на любой карточке.')]));
+    if (Number.isInteger(focusIndex)) {
+      const buttons = newsList.querySelectorAll('[data-news-mark="save"]');
+      (buttons[Math.min(focusIndex,buttons.length-1)] || $('[data-category="saved"]')).focus({preventScroll:true});
+    }
+  }
+
+  async function toggleNewsMark(kind, item, button) {
+    if (!newsMarks) return toast('Открой LUMI в Telegram, чтобы ставить лайки и сохранять новости.');
+    const url = newsMarkUrl(item.url);
+    if (!url) return;
+    const pending = pendingNewsMarks.get(url) || new Set();
+    if (pending.has(kind)) return;
+    pending.add(kind);
+    pendingNewsMarks.set(url,pending);
+    paintNewsMarks(url);
+    try {
+      const state = await loadMarks();
+      const enabled = !(kind === 'like' ? state.liked.has(url) : state.saved.has(url));
+      if (enabled && state.liked.size + state.saved.size >= newsMarkLimit) {
+        return toast('Место для отметок закончилось. Убери одну из старых отметок.');
+      }
+      const updated = await newsMarks.set(kind,item,enabled);
+      if (kind === 'like') {
+        if (enabled) state.liked.add(url);
+        else state.liked.delete(url);
+      } else {
+        if (enabled) state.saved.set(url,updated.saved.get(url));
+        else state.saved.delete(url);
+        toast(enabled ? 'Добавлено в «Сохранённое»' : 'Убрано из «Сохранённого»');
+        if (current === 'news' && newsCategory === 'saved') {
+          const index = [...newsList.querySelectorAll('[data-news-mark="save"]')].indexOf(button);
+          renderSavedNews(index >= 0 ? index : undefined);
+        }
+      }
+    } catch {
+      toast('Не удалось изменить отметку. Попробуй ещё раз.');
+    } finally {
+      pending.delete(kind);
+      if (!pending.size) pendingNewsMarks.delete(url);
+      paintNewsMarks(url);
+    }
+  }
+
+  function newsMarkButton(kind, item, url) {
+    const button = newsNode('button','digest-action digest-mark');
+    button.type = 'button';
+    button.dataset.newsMark = kind;
+    button.setAttribute('aria-label',kind === 'like' ? 'Нравится' : 'Закладка');
+    setIcon(button,kind === 'like' ? 'heart' : 'bookmark');
+    paintNewsMark(button,url,kind);
+    button.onclick = () => toggleNewsMark(kind,item,button);
+    return button;
+  }
+
   function newsCard(item, index) {
     const card = newsNode('article', 'digest-card');
     const body = newsNode('div', 'digest-body');
@@ -1960,9 +2049,18 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const action = newsNode('button', 'digest-action', 'Обсудить');
     action.type = 'button';
     action.onclick = () => discussNews(item);
-    copy.append(meta, title, action);
-    body.append(art, copy);
-    card.append(body);
+    const actions = newsNode('div','digest-card-actions');
+    actions.append(action);
+    const url = newsMarkUrl(item.url);
+    if (url) {
+      card.dataset.newsStory = url;
+      const marks = newsNode('div','digest-marks');
+      marks.append(newsMarkButton('like',item,url), newsMarkButton('save',item,url));
+      actions.append(marks);
+    }
+    copy.append(meta,title);
+    body.append(art,copy);
+    card.append(body,actions);
     return card;
   }
   async function loadNews(category = newsCategory, {quiet = false} = {}) {
@@ -1975,9 +2073,19 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         setSourceStatus();
       }
       newsList.setAttribute('aria-busy', 'true');
-      newsList.replaceChildren(newsNode('p', 'empty', 'Загружаю новости…'));
+      newsList.replaceChildren(newsNode('p','empty',category === 'saved' ? 'Загружаю сохранённые…' : 'Загружаю новости…'));
+      if (category !== 'saved') loadMarks().catch(() => { /* An unavailable account store must not block the feeds. */ });
     }
     try {
+      if (category === 'saved') {
+        if (!newsMarks) {
+          if (isCurrent()) newsList.replaceChildren(newsNode('p','empty','Открой LUMI в Telegram, чтобы увидеть свои сохранённые новости.'));
+          return;
+        }
+        await loadMarks();
+        if (isCurrent()) renderSavedNews();
+        return;
+      }
       if (category === 'for-you') return await loadPersonalNews(isCurrent);
       const items = await fetchNews(category);
       if (category === 'all') {
@@ -1992,10 +2100,11 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       }
     } catch (error) {
       if (isCurrent()) {
-        const retry = newsNode('button', 'digest-action', 'Обновить ленту');
+        const retry = newsNode('button', 'digest-action', category === 'saved' ? 'Повторить' : 'Обновить ленту');
         retry.type = 'button';
         retry.onclick = () => loadNews(category);
-        const message = error.message === 'Категории пока недоступны на сервере.' ? error.message : 'Не удалось загрузить новости.';
+        const message = category === 'saved' ? 'Не удалось загрузить сохранённые новости.' :
+          error.message === 'Категории пока недоступны на сервере.' ? error.message : 'Не удалось загрузить новости.';
         newsList.replaceChildren(newsNode('p', 'empty', message), retry);
       }
     } finally {

@@ -1,0 +1,21 @@
+.digest-card-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:5px 8px;
+  margin-top:8px;
+}
+.digest-card-actions button { -webkit-tap-highlight-color: transparent; }
+.digest-marks { display:flex; gap:5px; margin-inline-start:auto; }
+:root[data-palette] .app-shell .digest-mark {
+  display:grid;
+  place-items:center;
+  inline-size:44px;
+  block-size:44px;
+  padding:0;
+}
+.digest-mark svg { inline-size:19px; block-size:19px; }
+:root[data-palette] .app-shell .digest-mark[aria-pressed="true"] { background:var(--ios-active); }
+.digest-mark[aria-pressed="true"] svg { fill:currentColor; }
+.digest-mark:disabled { opacity:.62; }
