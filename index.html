@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="news-marks.css?v=2">
   <link rel="stylesheet" href="reply-actions.css?v=2">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
-  <link rel="stylesheet" href="transport.css?v=2">
+  <link rel="stylesheet" href="transport.css?v=3">
 </head>
 <body><div class="app-shell">
   <header class="topbar chat-toolbar" aria-label="Управление чатом" hidden>
@@ -308,6 +308,7 @@
         <label for="transport-region">Город или регион</label>
         <select id="transport-region" disabled><option value="">Выбери город или регион</option></select>
         <p id="transport-region-status" role="status"></p>
+        <div id="transport-region-reference" class="transport-reference" hidden></div>
         <a id="transport-source" class="transport-source" target="_blank" rel="noopener noreferrer" hidden>Официальное расписание ↗</a>
         <button id="transport-region-retry" type="button" hidden>Повторить загрузку регионов</button>
         <p class="fineprint">Если места нет в списке, источник для него пока не подключён.</p>
@@ -323,11 +324,13 @@
       </div>
       <div class="panel" id="transport-schedule" hidden>
         <div class="transport-schedule-head"><h3>По расписанию</h3><button type="button" id="transport-refresh">Обновить</button></div>
+        <div id="transport-schedule-reference" class="transport-reference" hidden></div>
         <div class="transport-date-choices"><button type="button" id="transport-today" aria-pressed="false">Сегодня</button><button type="button" id="transport-tomorrow" aria-pressed="false">Завтра</button></div>
         <label for="transport-date">Дата расписания</label><input id="transport-date" type="date" aria-describedby="transport-coverage">
         <p class="fineprint" id="transport-coverage"></p>
         <p id="transport-schedule-status" role="status"></p>
         <ul class="transport-times" id="transport-times" aria-label="Все отправления за выбранный день"></ul>
+        <ul class="transport-source-list" id="transport-schedule-sources" aria-label="Источники справочного расписания" hidden></ul>
         <p class="fineprint">Фактическое время может отличаться.</p>
       </div>
       <div class="panel" id="transport-favorites-view" hidden>
@@ -466,4 +469,4 @@
       </div>
     </footer>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=transport-day-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=transport-reference-1"></script></body></html>

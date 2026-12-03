@@ -1,3 +1,5 @@
+import {referenceRegion, referenceRegionId, referenceResponse} from './transport-reference-31.js';
+
 // Static timetable only. An independently verified/licensed data branch must be explicitly enabled.
 const branch = 'https://raw.githubusercontent.com/aleksdevhub/lumi-ai/transport-data/';
 const openRegions = [
@@ -146,10 +148,16 @@ export async function transportResponse(url, env, now = Date.now()) {
       if (entry) regions.set(entry.id,entry);
     }
   }
+  const reference = !regions.has(referenceRegionId) ? referenceRegion(now) : null;
   if (path === '/transport/regions') {
     const fallback = new Map(openRegions.map(x=>[x.id,{...x, timezone:'Europe/Moscow',available:false}]));
     for (const x of regions.values()) fallback.set(x.id,{id:x.id,name:label(x.name),sourceUrl:safeUrl(x.sourceUrl), ...scheduleBounds(x), available:true});
+    if (reference) fallback.set(reference.id,reference);
     return result({regions:[...fallback.values()]});
+  }
+  if (reference) {
+    const pilot = referenceResponse(url,now);
+    if (pilot) return pilot;
   }
   if (path === '/transport/routes') {
     const region = url.searchParams.get('region') || 'moscow';

@@ -57,16 +57,36 @@ function uniqueItems(rows, normalize, limit) {
   return [...unique.values()];
 }
 
+function publicSource(value) {
+  if(typeof value !== 'string' || value.length > 2000)return '';
+  try {
+    const url=new URL(value);
+    if(url.protocol !== 'https:' || url.username || url.password)return '';
+    url.hash='';
+    return url.href;
+  } catch {return '';}
+}
+
+export function transportReference(row) {
+  if(row?.reference !== true)return null;
+  const sourceUrls=Array.isArray(row.sourceUrls) ? [...new Set(row.sourceUrls.slice(0,8).map(publicSource).filter(Boolean))].slice(0,2) : [];
+  return {checkedDate:validTransportDate(row.checkedDate)?row.checkedDate:'', sourceUrls, scope:text(row.referenceScope,150)};
+}
+
+export function transportReferenceLabel(reference) {
+  if(!reference)return '';
+  const date=reference.checkedDate && new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(Date.parse(reference.checkedDate+'T00:00:00Z'));
+  const detail=reference.sourceUrls.length===2 && date ? ' · сопоставлено по двум открытым таблицам '+date : '';
+  return 'Справочное расписание'+detail+' · не подтверждено перевозчиком';
+}
+
 function normalizeRegion(row) {
   const regionId=id(row?.id), name=text(row?.name,100);
   if (!regionId || !name || typeof row.available !== 'boolean') return null;
-  let sourceUrl='';
-  try {
-    const url=new URL(row.sourceUrl);
-    if(url.protocol==='https:' && !url.username && !url.password)sourceUrl=url.href;
-  } catch {}
   const timezone=readTimezone(row.timezone);
-  return {id:regionId,name,sourceUrl,available:row.available && Boolean(timezone),timezone,bounds:serviceBounds(row)};
+  const reference=transportReference(row);
+  return {id:regionId,name,sourceUrl:publicSource(row.sourceUrl),available:row.available && Boolean(timezone),timezone,bounds:serviceBounds(row),
+    ...(reference && {reference})};
 }
 
 const normalizeDirection = row => id(row?.id) && text(row?.name, 150) ?
@@ -122,7 +142,9 @@ export function createTransportApi({endpoint, fetch: request = globalThis.fetch}
       const times=data.departures.map(row => Date.parse(row.time));
       const format=regionDateFormatter(timezone);
       if (times.some(time => formatDate(format,time) !== date)) throw Error('Departure outside selected day');
-      return {times,timezone,date,bounds:serviceBounds(data)};
+      const reference=transportReference(data);
+      return {times,timezone,date,bounds:serviceBounds(data),...(reference && {reference}),
+        ...(data.reference===false && {reference:null})};
     },
   };
 }
@@ -175,6 +197,7 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
   const dateInput=$('date'), todayButton=$('today'), tomorrowButton=$('tomorrow'), coverage=$('coverage');
   let chosenDate='', bounds={from:'',through:''};
   const regionInput=$('region'), regionStatus=$('region-status'), regionRetry=$('region-retry'), source=$('source');
+  const regionReference=$('region-reference'), scheduleReference=$('schedule-reference'), scheduleSources=$('schedule-sources');
   const searchButton=form.querySelector('button[type="submit"]');
   let generation = 0, selectedRoute = null, stops = [], departures = null;
   let regions=null, regionLoading=false;
@@ -185,9 +208,11 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
     reset();
     chosenDate=next?.available ? transportDate(next.timezone) : '';
     field.disabled=searchButton.disabled=!next?.available;
-    source.hidden=!next?.sourceUrl;
-    if(next?.sourceUrl)source.href=next.sourceUrl;
+    const reference=next?.available ? next.reference : null;
+    source.hidden=!next?.sourceUrl || Boolean(reference);
+    if(next?.sourceUrl && !reference)source.href=next.sourceUrl;
     else source.removeAttribute('href');
+    renderReference(regionReference,reference,true);
     regionStatus.textContent=next && !next.available ? 'В LUMI пока нет подтверждённого расписания для этого региона.' : '';
     if(preferenceKey && next)try{storage.setItem(preferenceKey,next.id);}catch{}
   }
@@ -241,6 +266,30 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
     bounds=currentRegion()?.bounds || {from:'',through:''}; coverage.textContent='';
     scheduleStatus.textContent=''; message('');
   }
+  function renderReference(container,reference,region=false) {
+    container.hidden=!reference;
+    container.replaceChildren();
+    if(!reference)return;
+    const label=document.createElement('p');
+    label.textContent=transportReferenceLabel(reference);
+    container.append(label);
+    if(region){
+      const scope=document.createElement('p');
+      scope.textContent=reference.scope ? 'Пилот: '+reference.scope+'.' : 'Доступны только отдельные маршруты и даты, не весь регион.';
+      container.append(scope);
+    }
+  }
+  function renderReferenceSources(reference) {
+    scheduleSources.hidden=!reference?.sourceUrls.length;
+    scheduleSources.replaceChildren();
+    if(!reference)return;
+    for(const url of reference.sourceUrls){
+      const item=document.createElement('li'), link=document.createElement('a');
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent='Таблица '+(scheduleSources.childElementCount+1)+' · '+new URL(url).hostname+' ↗';
+      item.append(link);scheduleSources.append(item);
+    }
+  }
   function renderFavorites() {
     const list = favorites.read();
     favoritesView.hidden = !list.length;
@@ -289,6 +338,9 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
   }
   function renderTimes() {
     if (!departures) return;
+    const reference=departures.reference === undefined ? currentRegion()?.reference : departures.reference;
+    renderReference(scheduleReference,reference);
+    renderReferenceSources(reference);
     const day=fullDayTransportTimes(departures.times,departures.timezone);
     const fragment=document.createDocumentFragment();
     for(const row of day){
@@ -304,6 +356,8 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
   async function loadSchedule() {
     const ticket=++generation, current=currentSelection();
     departures=null; times.replaceChildren(); renderSave();
+    renderReference(scheduleReference,null);
+    renderReferenceSources(null);
     schedule.hidden=!current;
     if (!current) return;
     renderDates();
@@ -366,7 +420,7 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
     try {
       const routes=await api.routes(region.id,query);
       if(ticket!==generation)return;
-      if(!routes.length){message('Маршрут не найден в базе расписаний. Проверь номер.');return;}
+      if(!routes.length){message(region.reference ? 'Для этого номера в LUMI пока нет справочного расписания.' : 'Маршрут не найден в базе расписаний. Проверь номер.');return;}
       message('');
       if(routes.length===1){openRoute(routes[0]);return;}
       results.replaceChildren(...routes.map(route=>{

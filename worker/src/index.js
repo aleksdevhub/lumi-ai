@@ -141,7 +141,7 @@ export default {
       telegramReminders: Boolean(env.REMINDERS),
       assistantSettings: Boolean(env.REMINDERS),
       feedback: Boolean(env.REMINDERS && env.TELEGRAM_BOT_TOKEN),
-      transportSchedules: 'regional-static-day-v2',
+      transportSchedules: 'regional-static-day-reference-v3',
     }, 200, allowed);
     if (url.pathname === '/pc/connect' && request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       if (!await matches(request.headers.get('Sec-WebSocket-Protocol')?.split(',')[1]?.trim(), env.PC_HASH))

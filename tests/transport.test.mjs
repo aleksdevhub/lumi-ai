@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTransportApi, normalizeTransportQuery, transportFavorites, fullDayTransportTimes, transportDate, validTransportDate} from '../transport.mjs';
+import {createTransportApi, normalizeTransportQuery, transportFavorites, fullDayTransportTimes, transportDate, validTransportDate, transportReference, transportReferenceLabel} from '../transport.mjs';
 
 const route = {id:'town-a:bus:10',number:'10',name:'Центр — Вокзал'};
 const stop = {id:'stop/a',name:'Площадь',directions:[{id:'east',name:'Вокзал'}]};
@@ -96,4 +96,34 @@ test('favorites are isolated by signed account and distinguish matching route nu
   assert.throws(()=>guest.toggle(favorite));
   assert.equal(first.toggle(favorite),false);
   assert.deepEqual(first.read(),[elsewhere]);
+});
+
+test('public reference sources are clearly labeled, date-localized and de-duplicated', () => {
+  const sources=['https://first.example/page#details','https://first.example/page#second','javascript:alert(1)',
+    'https://login:password@untrusted.example/', 'https://second.example/table'];
+  const reference=transportReference({reference:true, checkedDate:'2026-12-04', sourceUrls:sources, referenceScope:'Только №31'});
+  assert.deepEqual(reference,{checkedDate:'2026-12-04', sourceUrls:['https://first.example/page','https://second.example/table'],scope:'Только №31'});
+  assert.equal(transportReferenceLabel(reference),
+    'Справочное расписание · сопоставлено по двум открытым таблицам 4 декабря · не подтверждено перевозчиком');
+});
+
+test('missing source URLs and invalid dates cannot create a two-source comparison claim', () => {
+  const ref = transportReference({reference:true, checkedDate:'2026-02-31', sourceUrls:['https://one.example/']});
+  assert.equal(ref.checkedDate,'');
+  assert.equal(transportReferenceLabel(ref), 'Справочное расписание · не подтверждено перевозчиком');
+  assert.equal(transportReference({reference:false}),null);
+  assert.equal(transportReferenceLabel(null),'');
+});
+
+test('public reference metadata and exact-day limits are preserved through the schedule client', async () => {
+  const date='2026-12-04';
+  const ref={reference:true, checkedDate:date, referenceScope:'Только №31',sourceUrls:['https://first.example/', 'https://second.example/']};
+  const {api}=fixture([
+    {regions:[{id:'p',name:'Пилотный край',available:true,timezone:'Europe/Moscow',serviceFrom:date,serviceThrough:date,...ref}]},
+    {departures:[{time:date+'T06:45:00+03:00'}],date,timezone:'Europe/Moscow',serviceFrom:date,serviceThrough:date,...ref},
+  ]);
+  const [region]=await api.regions(), schedule=await api.departures('p','31','1','out',date);
+  assert.deepEqual(region.reference,schedule.reference);
+  assert.deepEqual(schedule.bounds,{from:date,through:date});
+  assert.equal(schedule.times.length,1);
 });

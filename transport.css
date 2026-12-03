@@ -22,3 +22,8 @@
 .transport-date-choices{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 #transport-date{width:100%;min-width:0;box-sizing:border-box}
 .transport-date-choices button[aria-pressed="true"]{font-weight:750;box-shadow:inset 0 0 0 1px currentColor}
+.transport-reference{padding:9px 10px;margin:6px 0 10px;border:1px solid currentColor;border-radius:12px;line-height:1.35;font-size:.88rem}
+.transport-reference p{margin:0}
+.transport-reference p+p{margin-top:5px}
+.transport-source-list{margin:8px 0;padding:0;list-style:none}
+.transport-source-list a{display:flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
