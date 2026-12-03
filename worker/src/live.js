@@ -161,7 +161,12 @@ async function news(query) {
   const [searchResults, ...feeds] = await Promise.all([google,'https://www.interfax.ru/rss.asp','https://feeds.bbci.co.uk/russian/rss.xml','https://lenta.ru/rss/news'].map(url => feed(url,3500)));
   const tokens=key.split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>=3 && !['про','для','что','или','как'].includes(w)).map(w=>w.slice(0,5));
   const matching = feeds.flat().filter(item=>!key || tokens.length && tokens.every(t=>(item.title+' '+item.snippet).toLowerCase().includes(t)));
-  const picked = noDuplicateHeadlines([...matching, ...searchResults].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)), 6);
+  let picked = noDuplicateHeadlines([...matching, ...searchResults].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)), 6);
+  if (key && picked.length < 6) {
+    // Limit this dataset to topical requests; it is not the worldwide headlines feed.
+    const extra = await relevantSnapshotItems(key);
+    picked = noDuplicateHeadlines([...picked, ...extra], 6);
+  }
   if(picked.length) {
     if(newsCache.size>=64) newsCache.delete(newsCache.keys().next().value);
     newsCache.set(key,{rows:picked,at:Date.now()});
@@ -200,7 +205,7 @@ const articlePublishers = new Map([
   ['www.bbc.com', [/^\/(?:news|sport|russian)\//, ['https://feeds.bbci.co.uk/russian/rss.xml', 'https://feeds.bbci.co.uk/news/world/rss.xml', 'https://feeds.bbci.co.uk/news/technology/rss.xml', 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', 'https://feeds.bbci.co.uk/sport/rss.xml']]],
   ['www.bbc.co.uk', [/^\/(?:news|sport|russian)\//, ['https://feeds.bbci.co.uk/news/world/rss.xml', 'https://feeds.bbci.co.uk/news/technology/rss.xml', 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', 'https://feeds.bbci.co.uk/sport/rss.xml']]],
   ['www.theguardian.com', [/^\/[a-z-]+\/\d{4}\//, ['https://www.theguardian.com/world/rss', ...Object.values(digestFeeds).flat().filter(feed => feed.startsWith('https://www.theguardian.com/'))]]],
-  ['www.rbc.ru', [/^\/[a-z_]+\/\d{2}\/\d{2}\/\d{4}\//i, [connectedNewsSource('rbc_news').feed]]],
+  ['www.rbc.ru', [/^\/(?:[a-z_]+\/\d{2}\/\d{2}\/\d{4}|rbcfreenews)\//i, [connectedNewsSource('rbc_news').feed]]],
   ['habr.com', [/^\/(?:ru|en)\/(?:news|articles)\/\d+/i, [connectedNewsSource('habr_com_news').feed]]],
 ]);
 
@@ -283,17 +288,40 @@ async function fromPublisherFeed(url, feeds) {
 const contextSnapshotUrl = 'https://raw.githubusercontent.com/aleksdevhub/lumi-ai/news-context/latest.json';
 let snapshotCache = {at: 0, items: []};
 let snapshotRequest;
-function knownSnapshotItem(rows, url) {
-  const match = rows.find(row => row && sameArticle(row.url, url.href) &&
-    typeof row.title === 'string' && typeof row.snippet === 'string' && row.snippet.length >= 60 &&
-    Number.isFinite(Date.parse(row.date)) && Math.abs(Date.now() - Date.parse(row.date)) < 7 * 86400000);
-  return match ? {title: plain(match.title).slice(0,200), url: url.href, snippet: plain(match.snippet).slice(0,240),
-    date: match.date, snapshotExcerpt: true, reader: 'snapshot'} : null;
+const snapshotArticles = new Map([
+  ['https://lenta.ru', /^\/news\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9-]+\/?$/],
+  ['https://www.rbc.ru', /^\/(?:[a-z_]+\/\d{2}\/\d{2}\/\d{4}|rbcfreenews)\/[a-f0-9]+\/?$/],
+  ['https://www.bbc.com', /^\/russian\/(?:articles\/[a-z0-9]+|(?:news|features)-\d+)\/?$/],
+  ['https://habr.com', /^\/ru\/(?:news|articles)\/\d+\/?$/],
+]);
+
+function snapshotAddress(address) {
+  try {
+    if (typeof address !== 'string' || address.length > 400) return null;
+    const url = new URL(address);
+    if (url.username || url.password || url.search || url.hash ||
+        !snapshotArticles.get(url.origin)?.test(url.pathname)) return null;
+    return url;
+  } catch { return null; }
 }
 
-async function fromNewsSnapshot(url) {
-  const seed = knownSnapshotItem(newsContextSeed, url);
-  if (seed) return seed;
+function snapshotRow(row) {
+  const url = snapshotAddress(row?.url);
+  const age = Date.now() - Date.parse(row?.date);
+  if (!url || !(age >= -3600000 && age < 7 * 86400000) ||
+      typeof row.title !== 'string' || typeof row.snippet !== 'string') return null;
+  const title = plain(row.title).slice(0,200);
+  const snippet = plain(row.snippet).slice(0,235).split(/\s+/).slice(0,22).join(' ');
+  return title ? {title, url: url.href, date: row.date, snippet} : null;
+}
+
+function knownSnapshotItem(rows, url) {
+  const match = rows.map(snapshotRow).find(row => row && sameArticle(row.url, url.href));
+  return match && match.snippet.length >= 25 ?
+    {...match, url: url.href, snapshotExcerpt: true, reader: 'snapshot'} : null;
+}
+
+async function currentSnapshot() {
   if (Date.now() - snapshotCache.at > 120000) {
     snapshotRequest ||= (async () => {
       try {
@@ -310,16 +338,37 @@ async function fromNewsSnapshot(url) {
     })();
     await snapshotRequest;
   }
-  return knownSnapshotItem(snapshotCache.items, url);
+  return snapshotCache.items;
+}
+
+const genericTerms = new Set(['где','как','какие','какая','какой','какую','что','про','для','или','есть',
+  'найди','найти','новости','сейчас','сегодня','расскажи','покажи','последние','свежие','свежих','интернете',
+  'когда','будет','этот','этой','этом','неделя','неделе','неделю','тема','теме']);
+function snapshotTokens(value) {
+  return value.toLowerCase().replaceAll('ё','е').match(/[\p{L}\p{N}]+/gu) || [];
+}
+
+async function relevantSnapshotItems(query) {
+  const terms = [...new Set(snapshotTokens(query).filter(t => t.length >= 3 && !genericTerms.has(t)))].slice(0,8);
+  if (!terms.length) return [];
+  const matches = term => candidate => term === candidate ||
+    (term.length >= 6 && candidate.length >= 6 && term.slice(0,5) === candidate.slice(0,5));
+  return (await currentSnapshot()).map(snapshotRow).filter(row => {
+    if (!row) return false;
+    const title = snapshotTokens(row.title);
+    const all = [...title, ...snapshotTokens(row.snippet)];
+    return terms.some(term => title.some(matches(term))) && terms.every(term => all.some(matches(term)));
+  }).sort((a,b) => Date.parse(b.date) - Date.parse(a.date)).slice(0,6);
+}
+
+async function fromNewsSnapshot(url) {
+  const seed = knownSnapshotItem(newsContextSeed, url);
+  return seed || knownSnapshotItem(await currentSnapshot(), url);
 }
 
 export function archivedNewsContext(address) {
-  try {
-    const url = new URL(address);
-    if (url.origin !== 'https://lenta.ru' || url.username || url.password || url.search || url.hash ||
-        !/^\/news\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9-]+\/$/.test(url.pathname)) return null;
-    return fromNewsSnapshot(url);
-  } catch { return null; }
+  const url = snapshotAddress(address);
+  return url ? fromNewsSnapshot(url) : null;
 }
 
 async function proxyPage(url) {
@@ -362,7 +411,7 @@ export async function readPage(address, feedItem = null, clientContext = null) {
     host === 'lenta.ru' ? fromPublisher(canonical, true) : null,
     proxyPage(canonical),
     feedItem && sameArticle(feedItem.url, canonical.href) ? feedArticle(feedItem, canonical) : fromPublisherFeed(canonical, publisher[1]),
-    host === 'lenta.ru' ? fromNewsSnapshot(canonical) : null,
+    snapshotAddress(canonical.href) ? fromNewsSnapshot(canonical) : null,
   ]);
   return viaMobile || viaProxy || viaSnapshot || viaFeed;
 }

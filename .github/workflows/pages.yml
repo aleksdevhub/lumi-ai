@@ -22,7 +22,9 @@ jobs:
         with:
           node-version: 22
       - name: Run LUMI regression tests
-        run: node --test tests/*.test.mjs
+        run: |
+          node --test tests/*.test.mjs
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/eval-news-refresh.py
       - name: Prepare 640x360 bot cover
         run: |
           python3 -m pip install --user Pillow
