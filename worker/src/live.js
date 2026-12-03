@@ -287,7 +287,7 @@ function knownSnapshotItem(rows, url) {
   const match = rows.find(row => row && sameArticle(row.url, url.href) &&
     typeof row.title === 'string' && typeof row.snippet === 'string' && row.snippet.length >= 60 &&
     Number.isFinite(Date.parse(row.date)) && Math.abs(Date.now() - Date.parse(row.date)) < 7 * 86400000);
-  return match ? {title: match.title.slice(0,200), url: url.href, snippet: match.snippet.slice(0,240),
+  return match ? {title: plain(match.title).slice(0,200), url: url.href, snippet: plain(match.snippet).slice(0,240),
     date: match.date, snapshotExcerpt: true, reader: 'snapshot'} : null;
 }
 
@@ -313,6 +313,15 @@ async function fromNewsSnapshot(url) {
   return knownSnapshotItem(snapshotCache.items, url);
 }
 
+export function archivedNewsContext(address) {
+  try {
+    const url = new URL(address);
+    if (url.origin !== 'https://lenta.ru' || url.username || url.password || url.search || url.hash ||
+        !/^\/news\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9-]+\/$/.test(url.pathname)) return null;
+    return fromNewsSnapshot(url);
+  } catch { return null; }
+}
+
 async function proxyPage(url) {
   try {
     const res = await fetch('https://r.jina.ai/' + url.href, {
@@ -328,7 +337,7 @@ async function proxyPage(url) {
   } catch { return null; }
 }
 
-export async function readPage(address, feedItem = null) {
+export async function readPage(address, feedItem = null, clientContext = null) {
   let url;
   try { url = new URL(address); } catch { return null; }
   const host = url.hostname;
@@ -345,6 +354,10 @@ export async function readPage(address, feedItem = null) {
   const canonical = new URL(url.origin + url.pathname);
   const article = await fromPublisher(canonical);
   if (article) return article;
+  if (host === 'lenta.ru' && typeof clientContext?.title === 'string') {
+    const supplied = knownSnapshotItem([clientContext], canonical);
+    if (supplied) return {...supplied, reader: 'client-context'};
+  }
   const [viaMobile, viaProxy, viaFeed, viaSnapshot] = await Promise.all([
     host === 'lenta.ru' ? fromPublisher(canonical, true) : null,
     proxyPage(canonical),

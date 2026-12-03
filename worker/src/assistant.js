@@ -443,7 +443,7 @@ async function lookupReply(name, query, question, context) {
   if(name==='read_page') {
     const provided=(question.match(/https:\/\/[^\s<>"«»]+/g)||[]).map(s=>s.replace(/[.,!?;)]+$/,''));
     if(!provided.includes(query) && context.source?.url !== query) return {reply:'Пришли публичную HTTPS-ссылку на страницу.'};
-    page=await readPage(query);
+    page=await readPage(query, null, context.newsContext);
     if (!page) {
       return {
         reply:'Не удалось прочитать публикацию. Открой ссылку или пришли текст, и я разберу его.',

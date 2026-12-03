@@ -1,4 +1,4 @@
-import {digestNews, publisherNews, readPage, worldNews} from './live.js';
+import {archivedNewsContext, digestNews, publisherNews, readPage, worldNews} from './live.js';
 import {answer, answerAudio, maxToolRounds, novaBackupModel, novaModel, novaThinking, transcribeAudio} from './assistant.js';
 import {imageRequest} from '../../intents.mjs';
 import {normalizePersonalMemory} from '../../personal-memory.mjs';
@@ -20,6 +20,7 @@ function localContext(body) {
     timeZone: typeof body.timeZone === 'string' && body.timeZone.length <= 64 ? body.timeZone : 'UTC',
     personalMemory: normalizePersonalMemory(body.personalMemory),
     previousSources: normalizeSources(body.previousSources),
+    newsContext: body.newsContext,
     personality: normalizePersonality(body.personality),
   };
 }
@@ -95,9 +96,9 @@ export default {
       if (article !== null) {
         if (!category || article.length > 1800) return response({error: 'Select a news card'}, 400, allowed);
         const item = (await digestNews(category, timeZone)).find(row => row.url === article);
-        if (!item) return response({error: 'Article not listed'}, 404, allowed);
-        const context = await readPage(item.url, item);
-        return response({url:item.url, reader:context?.reader || 'unavailable', textLength:context?.snippet.length || 0}, 200, allowed);
+        const context = item ? await readPage(item.url, item) : await archivedNewsContext(article);
+        if (!item && !context) return response({error: 'Article not listed'}, 404, allowed);
+        return response({url:item?.url || context.url, reader:context?.reader || 'unavailable', textLength:context?.snippet.length || 0}, 200, allowed);
       }
       if (category) {
         const items = await digestNews(category, timeZone);
@@ -109,7 +110,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") return response({
       ok: true, service: "lumi-ai-api", liveTools: ["search","news","weather","calculate"], voiceConversation: true, voiceRecovery: 'split', imageGeneration: !!env.AI,
       novaProvider: 'gemini', novaModel, novaThinking, novaBackupModel, novaLiteBackup: true, maxToolRounds, personalMemory: true, draftReview: true, datedHeadlines: true, sourceFollowup: true,
-      chatReplyStyle: 'lumi-direct-v1', newsDiscussion: 'publisher-context-v3',
+      chatReplyStyle: 'lumi-direct-v1', newsDiscussion: 'publisher-context-v4',
       telegramReminders: Boolean(env.REMINDERS),
       assistantSettings: Boolean(env.REMINDERS),
     }, 200, allowed);

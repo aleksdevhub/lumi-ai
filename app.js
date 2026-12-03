@@ -961,6 +961,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         };
         if (articleUrl) {
           // Reuse the server's explicit article reader without showing a slash command in chat.
+          payload.newsContext = await readNewsContext(articleUrl);
           payload.messages.at(-1).text = '/прочитай ' + articleUrl + '\n' +
             'Разбери эту публикацию подробно по-русски. Объясни, что произошло, дай контекст и почему это важно. ' +
             'Сравни версии, если в публикации есть разные точки зрения, и отдели факты от предположений. ' +
@@ -1878,6 +1879,37 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     newsList.replaceChildren(...nodes);
   }
   const newsDiscussions = new Map();
+  let contextSnapshot = {at: 0, items: []};
+  let contextRequest;
+  async function readNewsContext(address) {
+    const url = new URL(address);
+    if (url.origin !== 'https://lenta.ru' || !/^\/news\//.test(url.pathname)) return;
+    if (Date.now() - contextSnapshot.at > 120000) {
+      contextRequest ||= (async () => {
+        try {
+          const endpoint = 'https://raw.githubusercontent.com/aleksdevhub/lumi-ai/news-context/latest.json';
+          const aborter = new AbortController();
+          const timer = setTimeout(() => aborter.abort(), 2800);
+          try {
+            const response = await fetch(endpoint, {signal: aborter.signal, credentials: 'omit', referrerPolicy: 'no-referrer'});
+            if (!response.ok) return;
+            const data = await response.text();
+            if (data.length > 200000) return;
+            const items = JSON.parse(data);
+            if (Array.isArray(items)) contextSnapshot.items = items.slice(0,240);
+          } finally { clearTimeout(timer); }
+        } catch { /* The server can still read the selected article or use its own context. */ }
+        finally { contextSnapshot.at = Date.now(); }
+      })().finally(() => { contextRequest = null; });
+      await contextRequest;
+    }
+    const canonical = url.origin + url.pathname;
+    const match = contextSnapshot.items.find(row => row?.url === canonical && typeof row.title === 'string' &&
+      typeof row.snippet === 'string' && row.snippet.length >= 60 &&
+      Math.abs(Date.now() - Date.parse(row.date)) < 7 * 86400000);
+    if (match) return {url:canonical, title:match.title.slice(0,200), snippet:match.snippet.slice(0,240), date:match.date};
+  }
+
   async function discussNews(item) {
     if (current !== 'news') return;
     if (!tg?.initData) return toast('Открой LUMI в Telegram, чтобы обсудить новость.');

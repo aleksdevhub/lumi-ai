@@ -22,3 +22,14 @@ test('when publisher and proxy are unavailable, uses only the exact snapshot mat
   assert.equal(result.snapshotExcerpt,true);
   assert.equal(await readPage(url.replace('mock-story','not-present')),null);
 });
+
+test('accepts a bounded same-article excerpt from the mini app, not an unrelated passage', async t => {
+  const url = 'https://lenta.ru/news/2000/01/01/mock-client/';
+  const supplied = {url,title:'Точный заголовок',date:new Date().toISOString(),
+    snippet:'Контекст, найденный в свежей копии ленты, передан из мини-приложения.'};
+  t.mock.method(globalThis, 'fetch', async () => new Response('', {status:403}));
+  const context = await readPage(url, null, supplied);
+  assert.equal(context.reader,'client-context');
+  assert.equal(context.snippet,supplied.snippet);
+  assert.equal(await readPage(url.replace('mock-client','different'), null, supplied),null);
+});
