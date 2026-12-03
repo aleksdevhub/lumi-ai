@@ -912,7 +912,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     return [];
   }
 
-  async function sendMessage(text, session, photo = null, prepared = null) {
+  async function sendMessage(text, session, photo = null, prepared = null, {articleUrl} = {}) {
     const target = dialogId;
     if (pending.has(target)) return;
     const memoryNote = photo ? null : rememberRequest(text);
@@ -959,13 +959,20 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
           previousSources: recentArticleSources(messages),
           messages: nova ? modelHistory(messages, 24, 10000) : modelHistory(messages, 16),
         };
-        const weather = !photo && weatherRequest(text);
+        if (articleUrl) {
+          // Reuse the server's explicit article reader without showing a slash command in chat.
+          payload.messages.at(-1).text = '/прочитай ' + articleUrl + '\n' +
+            'Разбери эту публикацию подробно по-русски. Объясни, что произошло, дай контекст и почему это важно. ' +
+            'Сравни версии, если в публикации есть разные точки зрения, и отдели факты от предположений. ' +
+            'Если публикация недоступна или в ней не хватает данных, скажи об этом и не выдумывай подробности.';
+        }
+        const weather = !articleUrl && !photo && weatherRequest(text);
         if (weather && !weather.city) {
           row.textContent = 'Определяю местоположение…';
           payload.coords = await getWeatherPosition();
           if (!payload.coords) payload.weatherCity = storage.read('profile', {}).city || '';
           row.textContent = 'Получаю прогноз…';
-        } else if (!photo && imageRequest(text)?.prompt) {
+        } else if (!articleUrl && !photo && imageRequest(text)?.prompt) {
           row.textContent = 'Создаю изображение…';
         }
         const maxPayload = nova ? 72000 : 23500;
@@ -1611,7 +1618,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     } finally { locateButton.disabled = false; }
   });
   const newsTopics = {world: 'Мир', technology: 'Технологии', sport: 'Спорт', culture: 'Культура'};
-  const newsCache = new Map(), newsRequests = new Map(), newsSummaries = new Map();
+  const newsCache = new Map(), newsRequests = new Map();
   const relativeTime = new Intl.RelativeTimeFormat('ru', {numeric: 'auto'});
   const newsList = $('#news-list');
   let newsCategory = 'all', newsRender = 0;
@@ -1870,21 +1877,23 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     }
     newsList.replaceChildren(...nodes);
   }
-  async function summarizeNews(item) {
-    if (newsSummaries.has(item.url)) return newsSummaries.get(item.url);
-    if (!tg?.initData) throw Error('Открой LUMI в Telegram, чтобы получить пересказ.');
-    const response = await fetch(API_ENDPOINT.replace(/\/$/, '') + '/chat', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        initData: tg.initData, model: selectedModel, personality: readPersonality(),
-        messages: [{role: 'user', text: 'Прочитай статью по ссылке и кратко перескажи её по-русски в 2–3 предложениях. Если статья недоступна, сообщи об этом и не выдумывай подробности.\n' + item.url}],
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok || !data.reply?.trim()) throw Error(data.error || 'Пересказ временно недоступен.');
-    newsSummaries.set(item.url, data.reply);
-    return data.reply;
+  const newsDiscussions = new Map();
+  async function discussNews(item) {
+    if (current !== 'news') return;
+    if (!tg?.initData) return toast('Открой LUMI в Telegram, чтобы обсудить новость.');
+    if (preparingPhoto || capture) return toast('Сначала закончи запись или подготовку вложения');
+    const ongoing = newsDiscussions.get(item.url);
+    if (ongoing && pending.has(ongoing)) return openDialog(ongoing);
+    // Keep an unrelated conversation and any text/photo draft intact.
+    const target = dialogMessages(dialogId).length || input.value || draftPhoto || pending.has(dialogId) ? uid() : dialogId;
+    openDialog(target);
+    newsDiscussions.set(item.url, target);
+    try {
+      const title = Array.from(item.title.replace(/\s+/gu, ' ').trim()).slice(0, 360).join('');
+      await sendMessage('Расскажи подробнее: «' + title + '»\n' + item.url, false, null, null, {articleUrl: item.url});
+    } finally {
+      if (newsDiscussions.get(item.url) === target) newsDiscussions.delete(item.url);
+    }
   }
   function newsCard(item, index) {
     const card = newsNode('article', 'digest-card');
@@ -1916,40 +1925,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     title.append(link);
-    const action = newsNode('button', 'digest-action', 'Пересказать ✦');
+    const action = newsNode('button', 'digest-action', 'Обсудить');
     action.type = 'button';
-    action.setAttribute('aria-expanded', 'false');
-    const panel = newsNode('div', 'digest-summary');
-    panel.hidden = true;
-    const label = newsNode('p', 'editorial-kicker', 'Lumi коротко');
-    const mascot = newsNode('img');
-    mascot.src = 'assets/lumi-mascot.svg';
-    mascot.alt = '';
-    label.prepend(mascot);
-    const summary = newsNode('p');
-    summary.setAttribute('role', 'status');
-    const discuss = newsNode('button', 'digest-action', 'Обсудить →');
-    discuss.type = 'button';
-    discuss.hidden = true;
-    discuss.onclick = () => promptInChat('Давай обсудим новость «' + item.title + '»\n' + item.url);
-    panel.append(label, summary, discuss);
-    action.onclick = async () => {
-      panel.hidden = !panel.hidden;
-      action.setAttribute('aria-expanded', String(!panel.hidden));
-      action.textContent = panel.hidden ? 'Пересказать ✦' : 'Свернуть';
-      if (panel.hidden) return;
-      action.disabled = true;
-      summary.textContent = 'Готовлю пересказ…';
-      try {
-        summary.textContent = await summarizeNews(item);
-        discuss.hidden = false;
-      } catch (error) {
-        summary.textContent = error.message || 'Пересказ временно недоступен.';
-      } finally { action.disabled = false; }
-    };
+    action.onclick = () => discussNews(item);
     copy.append(meta, title, action);
     body.append(art, copy);
-    card.append(body, panel);
+    card.append(body);
     return card;
   }
   async function loadNews(category = newsCategory, {quiet = false} = {}) {

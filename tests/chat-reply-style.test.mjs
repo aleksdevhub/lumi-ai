@@ -99,3 +99,45 @@ test('health reports the active response-style revision', async () => {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).chatReplyStyle, 'lumi-direct-v1');
 });
+
+test('explicit news discussion uses the chosen article, then returns a grounded reply and source', async t => {
+  const article = 'https://example.com/publication';
+  const evidence = 'В публикации указано: новый трамвайный маршрут открывается 12 декабря.';
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push(String(url));
+    if (String(url) === 'https://r.jina.ai/' + article) {
+      return new Response('Title: Новый маршрут\nMarkdown Content:\n' + evidence);
+    }
+    assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
+    const parts = JSON.parse(options.body).contents.at(-1).parts;
+    assert.match(parts[0].text, /Разбери эту публикацию подробно/);
+    assert.ok(parts.some(part => part.text.includes(evidence)));
+    return Response.json({candidates: [{content: {parts: [{text: 'Маршрут откроется 12 декабря.'}]}}]});
+  });
+  const result = await post('/chat', {
+    model: 'lumi-flash',
+    messages: [message('/прочитай ' + article + '\nРазбери эту публикацию подробно по-русски.')],
+  });
+  assert.equal(result.status, 200);
+  const data = await result.json();
+  assert.equal(data.reply, 'Маршрут откроется 12 декабря.');
+  assert.deepEqual(data.sources, [{title: 'Новый маршрут', url: article}]);
+  assert.equal(requests.length, 2);
+});
+
+test('unavailable news article is reported without asking the model to invent details', async t => {
+  const article = 'https://example.com/unavailable';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(String(url));
+    return new Response('', {status: 403});
+  });
+  const result = await post('/chat', {
+    model: 'lumi-nova',
+    messages: [message('/прочитай ' + article + '\nРазбери эту публикацию подробно по-русски.')],
+  });
+  assert.equal(result.status, 200);
+  assert.match((await result.json()).reply, /Не удалось прочитать публикацию/);
+  assert.deepEqual(calls, ['https://r.jina.ai/' + article]);
+});
