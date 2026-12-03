@@ -1,0 +1,21 @@
+.transport-home{margin-top:12px}
+#transport .panel{margin-block:0 12px}
+#transport label{display:block;margin:10px 0 6px}
+#transport select{display:block;width:100%;margin-bottom:10px}
+#transport h3{margin:0 0 8px;overflow-wrap:anywhere}
+#transport p:empty,#transport ul:empty{display:none}
+.transport-search-row,.transport-schedule-head{display:flex;align-items:center;gap:8px}
+.transport-search-row input{min-width:0;flex:1}
+.transport-search-row button,.transport-schedule-head button{flex:none}
+.transport-schedule-head h3{flex:1}
+.transport-list,.transport-times{list-style:none;padding:0;margin:8px 0}
+.transport-list button{text-align:left;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.transport-list button small,.transport-times small{display:block}
+.transport-list li + li{margin-top:6px}
+.transport-saved li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
+.transport-saved li button:last-child{text-align:center}
+.transport-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px}
+.transport-times li{padding:9px 5px;text-align:center;border:1px solid currentColor;border-radius:12px}
+.transport-times time{font-weight:700;font-variant-numeric:tabular-nums}
+.transport-source{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px}
+#transport [hidden]{display:none!important}

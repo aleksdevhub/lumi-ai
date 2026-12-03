@@ -7,6 +7,7 @@ import {normalizePersonality} from '../../assistant-settings.mjs';
 import {PcRelay, matches} from './pc.js';
 import {handleTelegram} from './bot.js';
 import {feedbackStub, messageIdPattern} from './feedback.js';
+import {transportResponse} from './transport-schedule.js';
 export {PcRelay};
 export {LumiReminders} from './reminders.js';
 const encoder = new TextEncoder();
@@ -70,6 +71,16 @@ export default {
     const allowed = origin === env.ALLOWED_ORIGIN ? origin : "";
     if (request.method === "OPTIONS") return allowed ? new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": allowed, "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Lumi-Pair", "Access-Control-Max-Age": "86400", "Vary": "Origin" } }) : new Response(null, { status: 403 });
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/transport/')) {
+      if (origin && !allowed) return response({error:'Origin not allowed'},403);
+      if (request.method !== 'GET') return response({error:'Method not allowed'},405,allowed);
+      try {
+        const {body,status} = await transportResponse(url,env);
+        return response(body,status,allowed);
+      } catch {
+        return response({error:'Расписание временно недоступно.'},503,allowed);
+      }
+    }
     if (url.pathname === '/feedback/summary' && request.method === 'GET') {
       const secret = env.FEEDBACK_SUMMARY_TOKEN;
       if (!env.REMINDERS || typeof secret !== 'string' || !/^[a-zA-Z0-9_-]{32,128}$/.test(secret))
@@ -130,6 +141,7 @@ export default {
       telegramReminders: Boolean(env.REMINDERS),
       assistantSettings: Boolean(env.REMINDERS),
       feedback: Boolean(env.REMINDERS && env.TELEGRAM_BOT_TOKEN),
+      transportSchedules: 'regional-static-v1',
     }, 200, allowed);
     if (url.pathname === '/pc/connect' && request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       if (!await matches(request.headers.get('Sec-WebSocket-Protocol')?.split(',')[1]?.trim(), env.PC_HASH))

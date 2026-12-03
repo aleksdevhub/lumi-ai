@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="news-marks.css?v=2">
   <link rel="stylesheet" href="reply-actions.css?v=2">
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
+  <link rel="stylesheet" href="transport.css?v=1">
 </head>
 <body><div class="app-shell">
   <header class="topbar chat-toolbar" aria-label="Управление чатом" hidden>
@@ -68,6 +69,7 @@
           <button type="button" class="quick-card quick-weather" data-open="weather"><span class="quick-icon" data-icon="sun"></span><span class="quick-copy"><strong id="home-temperature">—°</strong><small id="home-feels">Узнать погоду</small></span></button>
         </div>
       </section>
+      <button type="button" class="weather-strip transport-home" data-open="transport"><span data-icon="bus"></span><strong>Транспорт</strong><span>Расписание</span><span class="forward-icon" data-icon="forward"></span></button>
       <section class="home-prompts" aria-labelledby="prompt-title"><h2 id="prompt-title">Может, спросить?</h2><div class="home-prompt-list">
         <button type="button" data-home-prompt="Предложи идеи для ужина">Идеи для ужина</button><button type="button" data-home-prompt="Помоги составить план на день">Составить план</button><button type="button" data-home-prompt="Помоги улучшить текст: ">Улучшить текст</button>
       </div></section>
@@ -108,6 +110,7 @@
       <div class="tool-grid"><button class="panel tool-card" data-open="day"><span data-icon="calendar"></span><strong>Мой день</strong><small>Планы и дела</small></button>
         <button class="panel tool-card" data-open="weather"><span data-icon="sun"></span><strong>Погода</strong><small>Прогноз рядом</small></button>
         <button class="panel tool-card" data-open="maps"><span data-icon="map"></span><strong>Карты</strong><small>Адреса и места</small></button>
+        <button class="panel tool-card" data-open="transport"><span data-icon="bus"></span><strong>Транспорт</strong><small>По расписанию</small></button>
         <button class="panel tool-card" data-open="notes"><span data-icon="note"></span><strong>Заметки</strong><small>Мысли и ссылки</small></button>
         <button class="panel tool-card" data-open="news"><span data-icon="news"></span><strong>Новости</strong><small>Свежие заголовки</small></button>
       </div>
@@ -298,6 +301,36 @@
         </fieldset>
       </form>
     </section>
+    <section class="view subview" id="transport" aria-labelledby="transport-title">
+      <button class="back" data-back>← <span>Назад</span></button>
+      <div class="view-head"><h2 id="transport-title">Транспорт</h2><p>Ближайшие отправления по расписанию, не в реальном времени.</p></div>
+      <form class="panel" id="transport-form">
+        <label for="transport-region">Город или регион</label>
+        <select id="transport-region" disabled><option value="">Выбери город или регион</option></select>
+        <p id="transport-region-status" role="status"></p>
+        <a id="transport-source" class="transport-source" target="_blank" rel="noopener noreferrer" hidden>Официальное расписание ↗</a>
+        <button id="transport-region-retry" type="button" hidden>Повторить загрузку регионов</button>
+        <p class="fineprint">Если места нет в списке, источник для него пока не подключён.</p>
+        <label for="transport-query">Номер маршрута</label>
+        <div class="transport-search-row"><input id="transport-query" type="search" placeholder="Например, 123 или м1" maxlength="16" autocomplete="off" spellcheck="false" disabled><button type="submit" disabled>Найти</button></div>
+        <p id="transport-status" role="status"></p><ul class="transport-list" id="transport-routes"></ul>
+      </form>
+      <div class="panel" id="transport-selection" hidden>
+        <h3 id="transport-route-title"></h3>
+        <label for="transport-stop">Остановка</label><select id="transport-stop"></select>
+        <label for="transport-direction">Направление</label><select id="transport-direction"></select>
+        <button type="button" id="transport-save" aria-pressed="false" hidden>☆ В избранное</button>
+      </div>
+      <div class="panel" id="transport-schedule" hidden>
+        <div class="transport-schedule-head"><h3>По расписанию</h3><button type="button" id="transport-refresh">Обновить</button></div>
+        <p id="transport-schedule-status" role="status"></p><ul class="transport-times" id="transport-times" aria-label="Ближайшие отправления"></ul>
+        <p class="fineprint">Фактическое время может отличаться.</p>
+      </div>
+      <div class="panel" id="transport-favorites-view" hidden>
+        <h3>Избранное</h3><ul class="transport-list transport-saved" id="transport-favorites"></ul>
+        <p class="fineprint">Избранное хранится на этом устройстве.</p>
+      </div>
+    </section>
     <section class="view subview" id="weather"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Погода</h2><p>Прогноз от Open-Meteo.</p></div><div class="weather-card"><div class="weather-main"><span id="weather-icon">◌</span><strong id="temperature">—°</strong></div><div id="weather-place">Определи местоположение</div><small id="weather-detail">Открой доступ к геопозиции</small><button id="locate">Показать погоду <b>→</b></button></div><p class="fineprint">Погода загружается из бесплатного Open-Meteo. Геопозиция используется только для запроса.</p></section>
     <section class="view subview" id="maps">
       <button class="back" type="button" data-back><span data-icon="forward" aria-hidden="true"></span><span>Назад</span></button>
@@ -429,4 +462,4 @@
       </div>
     </footer>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=reply-feedback-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=transport-1"></script></body></html>

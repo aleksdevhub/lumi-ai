@@ -25,6 +25,7 @@ jobs:
         run: |
           node --test tests/*.test.mjs
           PYTHONDONTWRITEBYTECODE=1 python3 tests/eval-news-refresh.py
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/transport-import-test.py
       - name: Prepare 640x360 bot cover
         run: |
           python3 -m pip install --user Pillow
