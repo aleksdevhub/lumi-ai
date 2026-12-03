@@ -1,4 +1,5 @@
-import {createNewsMarks, newsMarkLimit, newsMarkUrl} from './news-marks.mjs?v=1';
+import {createNewsMarks, newsMarkLimit, newsMarkUrl, pendingBookmark} from './news-marks.mjs?v=2';
+import {copyReplyText, createReplyRatings, createReplySpeech} from './reply-actions.mjs?v=1';
 import {newsImageUrl} from './news-media.mjs?v=2';
 import {newsSourceLimit, newsSourceCatalog, connectedNewsSource, normalizeNewsSource, createNewsSourcePreferences, mergePersonalNews} from './news-sources.mjs?v=1';
 import {weatherRequest, imageRequest} from './intents.mjs?v=nova-reliability-1';
@@ -10,6 +11,11 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const API_ENDPOINT=window.LUMI_API_URL||'';
   const iconPaths={shortcut:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 12h8m-4-4v8"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2.2 2.2m9.6 9.6L19 19M5 19l2.2-2.2m9.6-9.6L19 5"/><circle cx="12" cy="12" r="7"/>',home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 4a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3L19 5"/>',map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/>',note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/>',news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',send:'<path d="M12 19V5m-7 7 7-7 7 7"/>',arrow:'<path d="M7 17 17 7M7 7h10v10"/>',spark:'<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>'};
   Object.assign(iconPaths, {
+    copy: '<rect x="3" y="7" width="13" height="14" rx="3"/><path d="M8 7V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-2"/>',
+    speaker: '<path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    up: '<path d="M7 10v10H3V10h4Zm0 10h10.3a2 2 0 0 0 2-1.6l1.5-6a2 2 0 0 0-2-2.4H15V6a2 2 0 0 0-2-2l-1 4-5 5"/>',
+    down: '<g transform="rotate(180 12 12)"><path d="M7 10v10H3V10h4Zm0 10h10.3a2 2 0 0 0 2-1.6l1.5-6a2 2 0 0 0-2-2.4H15V6a2 2 0 0 0-2-2l-1 4-5 5"/></g>',
     moon: '<path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/>',
     weather: '<path d="M7 18h11a4 4 0 0 0 0-8h-1.5a5 5 0 0 0-9.6 1.1A3.5 3.5 0 0 0 7 18Z"/>',
     forward: '<path d="M4 12h15m-5-5 5 5-5 5"/>',
@@ -145,6 +151,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   function openDialog(id) {
     if (preparingPhoto || capture) return toast('Сначала закончи запись или подготовку вложения');
     if (id !== dialogId) {
+      replySpeech.stop();
       drafts.set(dialogId, {text: input.value, photo: draftPhoto});
       dialogId = id;
       storage.write('activeDialog', id);
@@ -349,6 +356,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   function show(id, remember = true) {
     if (menu.open) menu.close();
     if (id === current) return;
+    if (current === 'chat') replySpeech.stop();
     const isTab = tabs.some(tab => tab.dataset.tab === id);
     if (isTab) {
       activeTab = id;
@@ -838,6 +846,80 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (personalKey && event.key === 'lumi:' + personalKey) renderPersonalMemory();
   });
 
+  const replyRatings = createReplyRatings({storage:localStorage,account:tg?.initData ? telegramId : null});
+  const replySpeech = createReplySpeech({
+    onChange: activeId => {
+      setVoiceAudioMode(activeId ? 'playback' : 'auto');
+      for (const button of $$('[data-reply-speech]')) paintReplySpeech(button, button.dataset.replySpeech, activeId);
+    },
+    onError: reason => toast(reason === 'unsupported' ? 'На этом устройстве озвучка недоступна.' : 'Не удалось озвучить этот ответ.'),
+  });
+
+  function paintReplySpeech(button,id,activeId = replySpeech.current()) {
+    const active = id === activeId;
+    const label = active ? 'Остановить озвучку' : 'Озвучить ответ';
+    button.setAttribute('aria-pressed',String(active));
+    button.setAttribute('aria-label',label);
+    button.title = label;
+    setIcon(button,active ? 'stop' : 'speaker');
+  }
+
+  function replyAction(label,icon,activate) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'reply-tool';
+    button.title = label;
+    button.setAttribute('aria-label',label);
+    setIcon(button,icon);
+    button.onclick = activate;
+    return button;
+  }
+
+  function replyTurn(row,item,details) {
+    const turn = document.createElement('div');
+    turn.className = 'reply-turn';
+    const tools = document.createElement('div');
+    tools.className = 'reply-tools';
+    tools.setAttribute('role','group');
+    tools.setAttribute('aria-label','Действия с ответом');
+    if (details.body?.trim()) {
+      tools.append(replyAction('Скопировать ответ','copy',async () => {
+        const links = details.links?.map(link => link.title + ': ' + link.url);
+        const text = details.body + (links?.length ? '\n\nИсточники:\n' + links.join('\n') : '');
+        toast(await copyReplyText(text) ? 'Ответ скопирован' : 'Не удалось скопировать ответ.');
+      }));
+    }
+    const group = document.createElement('div');
+    group.className = 'reply-rating';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Оценить ответ');
+    const rate = value => {
+      try {
+        const rating = replyRatings.toggle(item.id,value);
+        up.setAttribute('aria-pressed',String(rating === 'up'));
+        down.setAttribute('aria-pressed',String(rating === 'down'));
+      } catch { toast('Не удалось сохранить оценку.'); }
+    };
+    const up = replyAction('Хороший ответ','up',() => rate('up'));
+    const down = replyAction('Плохой ответ','down',() => rate('down'));
+    const rating = replyRatings.get(item.id);
+    up.setAttribute('aria-pressed',String(rating === 'up'));
+    down.setAttribute('aria-pressed',String(rating === 'down'));
+    group.append(up,down);
+    tools.append(group);
+    if (details.body?.trim()) {
+      const speak = replyAction('Озвучить ответ','speaker',() => {
+        if (voicePanel.open || capture) return;
+        replySpeech.toggle(item.id,details.body,storage.read('voiceChoice','system'));
+      });
+      speak.dataset.replySpeech = item.id;
+      paintReplySpeech(speak,item.id);
+      tools.append(speak);
+    }
+    turn.append(row,tools);
+    return turn;
+  }
+
   function renderChat() {
     const list = dialogMessages(dialogId);
     $('#welcome').hidden = list.length > 0;
@@ -865,7 +947,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
           row.append(image, download);
         } else row.prepend(image);
       }
-      box.append(row);
+      box.append(item.role === 'assistant' ? replyTurn(row,item,details) : row);
     }
     const scroll = $('#chat-scroll');
     if (pending.has(dialogId)) {
@@ -875,9 +957,9 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     scroll.scrollTop = scroll.scrollHeight;
   }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function revealReply(row, reply) {
+  function revealReply(row, item) {
     const scroll = $('#chat-scroll');
-    const details=separateSources(reply);
+    const details=replyDetails(item.text);
     const letters = Array.from(details.body);
     const duration = Math.min(400, letters.length * 5);
     const start = performance.now();
@@ -895,7 +977,14 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       shown = Math.max(shown, count);
       if (follow) scroll.scrollTop = scroll.scrollHeight;
       if (shown < letters.length) requestAnimationFrame(frame);
-      else {row.removeAttribute('aria-busy');attachSources(row,details);if(follow)scroll.scrollTop=scroll.scrollHeight;}
+      else {
+        row.removeAttribute('aria-busy');
+        attachSources(row,details);
+        const parent = row.parentNode;
+        const after = row.nextSibling;
+        parent.insertBefore(replyTurn(row,item,details),after);
+        if (follow) scroll.scrollTop = scroll.scrollHeight;
+      }
     }
     frame(start);
   }
@@ -1010,11 +1099,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       if(data.sources?.length && data.checkedAt) {
         savedReply+=sourceMarker+data.checkedAt+'\n'+data.sources.map(s=>s.title.replace(/\s+/g,' ')+'\n'+s.url).join('\n');
       }
-      historyNow.push({id: uid(), role: 'assistant', text: savedReply, at: Date.now(), ...(thumb && {thumb})});
+      const assistant = {id: uid(), role: 'assistant', text: savedReply, at: Date.now(), ...(thumb && {thumb})};
+      historyNow.push(assistant);
       saveDialog(target, historyNow);
       scheduleSync();
       if (dialogId !== target) return;
-      if (row.isConnected && !session && !data.sources?.length && !data.weather && !thumb) revealReply(row, savedReply);
+      if (row.isConnected && !session && !data.sources?.length && !data.weather && !thumb) revealReply(row, assistant);
       else { pending.delete(target); renderChat(); }
       if (activeVoice(session)) speak(data.reply, session);
     } catch (error) {
@@ -1395,6 +1485,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
 
   microphone.addEventListener('click', () => {
     if (capture || pending.has(dialogId)) return toast('Дождись текущего ответа.');
+    replySpeech.stop();
     input.blur();
     voiceSession = new AbortController();
     voiceState('ready', 'Нажми «Говорить» и задай вопрос.');
@@ -1531,9 +1622,11 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       return;
     }
     removedDialogs.add(id);
+    try { replyRatings.forget(dialogMessages(id).map(item=>item.id)); } catch {}
     localStorage.removeItem(prefix + id);
     drafts.delete(id);
     if (id === dialogId) {
+      replySpeech.stop();
       dialogId = uid();
       storage.write('activeDialog', dialogId);
       input.value = '';
@@ -1551,8 +1644,11 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     toast('Чат удалён с устройства');
   }
   function clearDialogs() {
+    replySpeech.stop();
     disconnectPC();
-    for (const id of dialogIds()) localStorage.removeItem(prefix + id);
+    const ids = dialogIds();
+    try { replyRatings.forget(ids.flatMap(id=>dialogMessages(id).map(item=>item.id))); } catch {}
+    for (const id of ids) localStorage.removeItem(prefix + id);
     drafts.clear();
     dialogId = uid();
     storage.write('activeDialog', dialogId);
@@ -1627,7 +1723,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   let newsCategory = 'all', newsRender = 0;
   const newsMarks = createNewsMarks({id: tg?.initData ? telegramId : null,
     cloud: tg?.isVersionAtLeast?.('6.9') === false ? null : tg?.CloudStorage, storage: localStorage});
-  let marksState, marksLoad;
+  let marksState = newsMarks?.cached(), marksLoad, marksLoaded = false;
   const pendingNewsMarks = new Map();
   function fetchNews(category) {
     const cached = newsCache.get(category);
@@ -1933,12 +2029,18 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       if (newsDiscussions.get(item.url) === target) newsDiscussions.delete(item.url);
     }
   }
+  function newsMarkActive(url,kind) {
+    return pendingNewsMarks.get(url)?.get(kind)?.enabled ??
+      Boolean(kind === 'like' ? marksState?.liked.has(url) : marksState?.saved.has(url));
+  }
+
   function paintNewsMark(button, url, kind) {
-    const active = kind === 'like' ? marksState?.liked.has(url) : marksState?.saved.has(url);
-    button.setAttribute('aria-pressed', String(Boolean(active)));
+    const active = newsMarkActive(url,kind);
+    const busy = Boolean(pendingNewsMarks.get(url)?.has(kind));
+    button.setAttribute('aria-pressed',String(active));
+    button.toggleAttribute('data-saving',busy);
     button.title = kind === 'like' ? (active ? 'Убрать лайк' : 'Поставить лайк') :
       (active ? 'Убрать из сохранённых' : 'Сохранить новость');
-    button.disabled = Boolean(pendingNewsMarks.get(url)?.has(kind));
   }
 
   function paintNewsMarks(changedUrl) {
@@ -1949,9 +2051,10 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   }
 
   function loadMarks() {
-    if (marksState || !newsMarks) return Promise.resolve(marksState);
+    if (marksLoaded || !newsMarks) return Promise.resolve(marksState);
     marksLoad ||= newsMarks.load().then(state => {
       marksState = state;
+      marksLoaded = true;
       paintNewsMarks();
       return state;
     }).finally(() => { marksLoad = null; });
@@ -1959,7 +2062,15 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   }
 
   function renderSavedNews(focusIndex) {
-    const items = [...(marksState?.saved.values() || [])].sort((a,b) => b.savedAt - a.savedAt);
+    const merged = new Map(marksState?.saved || []);
+    for (const [url, pending] of pendingNewsMarks) {
+      const change = pending.get('save');
+      if (change) {
+        if (change.enabled) merged.set(url,change.snapshot);
+        else merged.delete(url);
+      }
+    }
+    const items = [...merged.values()].sort((a,b) => b.savedAt - a.savedAt);
     newsList.replaceChildren(...(items.length ? items.map(newsCard) :
       [newsNode('p','empty','Здесь будут новости, которые ты сохранишь. Нажми на закладку на любой карточке.')]));
     if (Number.isInteger(focusIndex)) {
@@ -1968,39 +2079,54 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     }
   }
 
-  async function toggleNewsMark(kind, item, button) {
+  async function toggleNewsMark(kind,item,button) {
     if (!newsMarks) return toast('Открой LUMI в Telegram, чтобы ставить лайки и сохранять новости.');
     const url = newsMarkUrl(item.url);
     if (!url) return;
-    const pending = pendingNewsMarks.get(url) || new Set();
-    if (pending.has(kind)) return;
-    pending.add(kind);
+    const pending = pendingNewsMarks.get(url) || new Map();
+    const previous = pending.get(kind);
+    const enabled = !newsMarkActive(url,kind);
+    const snapshot = kind === 'save' && enabled ? pendingBookmark(item) : null;
+    if (kind === 'save' && enabled && !snapshot) return toast('Не удалось сохранить карточку.');
+    const change = previous || {};
+    Object.assign(change,{enabled,snapshot,item});
+    pending.set(kind,change);
     pendingNewsMarks.set(url,pending);
     paintNewsMarks(url);
+    if (kind === 'save' && current === 'news' && newsCategory === 'saved') {
+      const index = [...newsList.querySelectorAll('[data-news-mark="save"]')].indexOf(button);
+      renderSavedNews(index >= 0 ? index : undefined);
+    }
+    if (previous) return; // A second tap changes the queued choice immediately.
+    let committed = false;
     try {
-      const state = await loadMarks();
-      const enabled = !(kind === 'like' ? state.liked.has(url) : state.saved.has(url));
-      if (enabled && state.liked.size + state.saved.size >= newsMarkLimit) {
-        return toast('Место для отметок закончилось. Убери одну из старых отметок.');
-      }
-      const updated = await newsMarks.set(kind,item,enabled);
-      if (kind === 'like') {
-        if (enabled) state.liked.add(url);
-        else state.liked.delete(url);
-      } else {
-        if (enabled) state.saved.set(url,updated.saved.get(url));
-        else state.saved.delete(url);
-        toast(enabled ? 'Добавлено в «Сохранённое»' : 'Убрано из «Сохранённого»');
-        if (current === 'news' && newsCategory === 'saved') {
-          const index = [...newsList.querySelectorAll('[data-news-mark="save"]')].indexOf(button);
-          renderSavedNews(index >= 0 ? index : undefined);
+      await loadMarks().catch(() => {}); // The state preview never waits for the account store.
+      const state = marksState ||= {liked:new Set(),saved:new Map()};
+      const actual = () => kind === 'like' ? state.liked.has(url) : state.saved.has(url);
+      let wrote = false;
+      while (actual() !== change.enabled) {
+        const enable = change.enabled;
+        if (enable && state.liked.size + state.saved.size >= newsMarkLimit) {
+          return toast('Место для отметок закончилось. Убери одну из старых отметок.');
+        }
+        const updated = await newsMarks.set(kind,change.item,enable);
+        wrote = true;
+        if (kind === 'like') {
+          if (enable) state.liked.add(url);
+          else state.liked.delete(url);
+        } else {
+          if (enable) state.saved.set(url,updated.saved.get(url));
+          else state.saved.delete(url);
         }
       }
+      committed = true;
+      if (wrote && kind === 'save') toast(actual() ? 'Добавлено в «Сохранённое»' : 'Убрано из «Сохранённого»');
     } catch {
       toast('Не удалось изменить отметку. Попробуй ещё раз.');
     } finally {
       pending.delete(kind);
       if (!pending.size) pendingNewsMarks.delete(url);
+      if (!committed && kind === 'save' && current === 'news' && newsCategory === 'saved') renderSavedNews();
       paintNewsMarks(url);
     }
   }
@@ -2082,7 +2208,9 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
           if (isCurrent()) newsList.replaceChildren(newsNode('p','empty','Открой LUMI в Telegram, чтобы увидеть свои сохранённые новости.'));
           return;
         }
-        await loadMarks();
+        if (isCurrent() && (marksState || pendingNewsMarks.size)) renderSavedNews();
+        try { await loadMarks(); }
+        catch (error) { if (!marksState && !pendingNewsMarks.size) throw error; }
         if (isCurrent()) renderSavedNews();
         return;
       }

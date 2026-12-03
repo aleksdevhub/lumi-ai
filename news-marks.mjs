@@ -59,14 +59,23 @@ function decodeEntries(records) {
   return {liked,saved};
 }
 
+export function pendingBookmark(item) {
+  const snapshot = savedArticle(item);
+  return snapshot ? {...snapshot,savedAt:Date.now()} : null;
+}
+
 export function createNewsMarks({id, cloud, storage}) {
   if (!Number.isSafeInteger(id) || id <= 0) return null;
   const deviceKey = 'lumi:news-marks:' + id;
   const cloudReady = ['getKeys','getItems','setItem','removeItem'].every(name => typeof cloud?.[name] === 'function');
-  const onDevice = () => {
-    const raw = storage.getItem(deviceKey);
-    const data = raw ? JSON.parse(raw) : {};
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  const cacheKey = deviceKey + ':cloud-cache';
+  const readRecords = (key) => {
+    const raw = storage.getItem(key);
+    const data = raw ? JSON.parse(raw) : null;
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+  };
+  const writeCache = (records) => {
+    try { storage.setItem(cacheKey,JSON.stringify(records)); } catch {}
   };
   const call = (method, args, isValid) => new Promise((resolve,reject) => {
     const timer = setTimeout(() => reject(Error('Telegram storage timeout')), 5500);
@@ -83,8 +92,16 @@ export function createNewsMarks({id, cloud, storage}) {
   });
   return {
     synced: cloudReady,
+    cached() {
+      try {
+        const records = readRecords(cloudReady ? cacheKey : deviceKey);
+        return records ? decodeEntries(records) : null;
+      } catch {
+        return null;
+      }
+    },
     async load() {
-      if (!cloudReady) return decodeEntries(onDevice());
+      if (!cloudReady) return decodeEntries(readRecords(deviceKey) || {});
       const keys = (await call('getKeys', [], Array.isArray)).filter(key => keyPattern.test(key)).slice(0,1024);
       const data = Object.create(null);
       for (let i=0; i<keys.length; i+=80) {
@@ -92,6 +109,7 @@ export function createNewsMarks({id, cloud, storage}) {
         const values = await call('getItems',[group], result => result && typeof result === 'object' && !Array.isArray(result));
         for (const key of group) if (Object.hasOwn(values,key)) data[key] = values[key];
       }
+      writeCache(data);
       return decodeEntries(data);
     },
     async set(kind, item, enabled) {
@@ -105,8 +123,14 @@ export function createNewsMarks({id, cloud, storage}) {
       if (cloudReady) {
         if (enabled) await call('setItem',[key,value], success=>success===true);
         else await call('removeItem',[key], success=>success===true);
+        try {
+          const cache = readRecords(cacheKey) || {};
+          if (enabled) cache[key] = value;
+          else delete cache[key];
+          writeCache(cache);
+        } catch { /* Remote save succeeded even if this session cannot write a cache. */ }
       } else {
-        const data = onDevice();
+        const data = readRecords(deviceKey) || {};
         if (enabled) data[key] = value;
         else delete data[key];
         storage.setItem(deviceKey, JSON.stringify(data));

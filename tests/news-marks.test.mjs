@@ -59,3 +59,17 @@ test('modern cloud failures are surfaced and never silently written to this devi
   await assert.rejects(marks.set('save',marked,true),/Telegram storage unavailable/);
   assert.equal((await marks.load()).saved.size,0);
 });
+
+test('confirmed cloud marks are readable immediately on reopen, with a separate cache per account', async () => {
+  const storage = memory();
+  const cloud = fakeCloud();
+  const current = createNewsMarks({id:42,cloud,storage});
+  assert.equal(current.cached(),null);
+  await current.set('save',marked,true);
+  const reopened = createNewsMarks({id:42,cloud:{...cloud,getKeys(){throw Error('offline');}},storage});
+  assert.equal(reopened.cached().saved.get(newsMarkUrl(sameArticle.url)).title,'Новость');
+  await assert.rejects(reopened.load(),/offline/);
+  assert.equal(createNewsMarks({id:43,cloud,storage}).cached(),null);
+  await current.set('save',marked,false);
+  assert.equal(reopened.cached().saved.size,0);
+});

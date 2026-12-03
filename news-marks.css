@@ -19,3 +19,4 @@
 :root[data-palette] .app-shell .digest-mark[aria-pressed="true"] { background:var(--ios-active); }
 .digest-mark[aria-pressed="true"] svg { fill:currentColor; }
 .digest-mark:disabled { opacity:.62; }
+.digest-mark[data-saving] { cursor:progress; }
