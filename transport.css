@@ -19,3 +19,6 @@
 .transport-times time{font-weight:700;font-variant-numeric:tabular-nums}
 .transport-source{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px}
 #transport [hidden]{display:none!important}
+.transport-date-choices{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+#transport-date{width:100%;min-width:0;box-sizing:border-box}
+.transport-date-choices button[aria-pressed="true"]{font-weight:750;box-shadow:inset 0 0 0 1px currentColor}

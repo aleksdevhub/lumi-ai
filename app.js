@@ -1,4 +1,4 @@
-import {mountTransport} from './transport.mjs?v=1';
+import {mountTransport} from './transport.mjs?v=2';
 import {createNewsMarks, newsMarkLimit, newsMarkUrl, pendingBookmark} from './news-marks.mjs?v=2';
 import {copyReplyText, createReplyRatings} from './reply-actions.mjs?v=2';
 import {createFeedbackClient} from './feedback-client.mjs?v=1';

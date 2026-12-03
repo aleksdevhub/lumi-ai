@@ -2,6 +2,40 @@ const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0,
 const id = value => typeof value === 'string' && value.length <= 160 && value.trim() === value ? value : '';
 const validNumber = value => /^[\p{L}\p{N}]+(?:[- ][\p{L}\p{N}]+)*$/u.test(value);
 
+export function validTransportDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false;
+  const time=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === value;
+}
+
+function readTimezone(value) {
+  const zone=text(value,64);
+  if (!zone) return '';
+  try {new Intl.DateTimeFormat('ru-RU',{timeZone:zone});return zone;}
+  catch {return '';}
+}
+
+const regionDateFormatter = timezone => new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'});
+function formatDate(formatter, instant) {
+  const parts=Object.fromEntries(formatter.formatToParts(instant).map(part=>[part.type,part.value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+}
+export function transportDate(timezone, instant=Date.now()) {
+  return formatDate(regionDateFormatter(timezone),instant);
+}
+function nextDate(value) {
+  return new Date(Date.parse(value+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+}
+function serviceBounds(data) {
+  const from=validTransportDate(data?.serviceFrom)?data.serviceFrom:'';
+  const through=validTransportDate(data?.serviceThrough)?data.serviceThrough:'';
+  return from && through && from>through ? {from:'',through:''} : {from,through};
+}
+const inBounds=(date,{from,through})=>validTransportDate(date) && (!from || date>=from) && (!through || date<=through);
+const readableDate=value=>validTransportDate(value) ? value.split('-').reverse().join('.') : '';
+const transportRange=({from,through})=>from && through ? 'В источнике есть расписание с '+readableDate(from)+' по '+readableDate(through)+'.' :
+  through ? 'В источнике есть расписание до '+readableDate(through)+'.' : from ? 'В источнике есть расписание с '+readableDate(from)+'.' : '';
+
 export function normalizeTransportQuery(value) {
   const result = text(value, 16);
   return result && validNumber(result) ? result : '';
@@ -31,7 +65,8 @@ function normalizeRegion(row) {
     const url=new URL(row.sourceUrl);
     if(url.protocol==='https:' && !url.username && !url.password)sourceUrl=url.href;
   } catch {}
-  return {id:regionId,name,sourceUrl,available:row.available};
+  const timezone=readTimezone(row.timezone);
+  return {id:regionId,name,sourceUrl,available:row.available && Boolean(timezone),timezone,bounds:serviceBounds(row)};
 }
 
 const normalizeDirection = row => id(row?.id) && text(row?.name, 150) ?
@@ -51,6 +86,11 @@ export function createTransportApi({endpoint, fetch: request = globalThis.fetch}
     const response = await request(url,{
       credentials:'omit', cache:'no-store', signal:globalThis.AbortSignal?.timeout?.(9000),
     });
+    if (response.status === 422) {
+      let bounds={from:'',through:''};
+      try {bounds=serviceBounds(await response.json());} catch {}
+      throw Object.assign(Error('Date outside available schedule'),{code:'schedule-range',bounds});
+    }
     if (!response.ok) throw Error('Transport data unavailable');
     return await response.json();
   }
@@ -69,28 +109,27 @@ export function createTransportApi({endpoint, fetch: request = globalThis.fetch}
       if (!id(region) || !id(routeId)) throw Error('Invalid route');
       const data = await get('/routes/' + encodeURIComponent(routeId), {region});
       if (normalizeRoute(data.route)?.id !== routeId) throw Error('Invalid route details');
-      return {stops:uniqueItems(data.stops, normalizeStop, 300)};
+      return {stops:uniqueItems(data.stops, normalizeStop, 300),bounds:serviceBounds(data)};
     },
-    async departures(region, routeId, stopId, directionId) {
-      if (![region,routeId,stopId,directionId].every(id)) throw Error('Invalid route selection');
-      const data = await get('/departures',{region,routeId,stopId,directionId});
-      const timezone = text(data.timezone, 64);
-      if (!timezone || !Array.isArray(data.departures)) throw Error('Invalid schedule');
-      new Intl.DateTimeFormat('ru-RU',{timeZone:timezone});
+    async departures(region, routeId, stopId, directionId, date) {
+      if (![region,routeId,stopId,directionId].every(id) || !validTransportDate(date)) throw Error('Invalid route selection');
+      const data = await get('/departures',{region,routeId,stopId,directionId,date});
+      const timezone = readTimezone(data.timezone);
+      if (data.date !== date || !timezone || !Array.isArray(data.departures)) throw Error('Invalid schedule');
       if (data.departures.some(row => typeof row?.time !== 'string' ||
             !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(?:Z|[+-]\d\d:\d\d)$/.test(row.time) ||
             !Number.isFinite(Date.parse(row.time)))) throw Error('Invalid departure times');
-      return {times:data.departures.map(row => Date.parse(row.time)),timezone};
+      const times=data.departures.map(row => Date.parse(row.time));
+      const format=regionDateFormatter(timezone);
+      if (times.some(time => formatDate(format,time) !== date)) throw Error('Departure outside selected day');
+      return {times,timezone,date,bounds:serviceBounds(data)};
     },
   };
 }
 
-export function upcomingTransportTimes(times, timezone, now = Date.now()) {
+export function fullDayTransportTimes(times, timezone) {
   const formatTime = new Intl.DateTimeFormat('ru-RU',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  const formatDay = new Intl.DateTimeFormat('ru-RU',{timeZone:timezone,day:'numeric',month:'short'});
-  const today = formatDay.format(now);
-  return [...new Set(times.filter(value => Number.isFinite(value) && value >= now))].sort((a,b) => a-b).slice(0,6)
-    .map(time => ({time,day:formatDay.format(time) === today ? '' : formatDay.format(time),clock:formatTime.format(time)}));
+  return times.filter(Number.isFinite).sort((a,b) => a-b).map(time => ({time,clock:formatTime.format(time)}));
 }
 
 function normalizeFavorite(row) {
@@ -133,6 +172,8 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
   const selection = $('selection'), stopInput = $('stop'), directionInput = $('direction');
   const schedule = $('schedule'), scheduleStatus = $('schedule-status'), times = $('times');
   const refresh = $('refresh'), save = $('save'), favoritesView = $('favorites-view'), saved = $('favorites');
+  const dateInput=$('date'), todayButton=$('today'), tomorrowButton=$('tomorrow'), coverage=$('coverage');
+  let chosenDate='', bounds={from:'',through:''};
   const regionInput=$('region'), regionStatus=$('region-status'), regionRetry=$('region-retry'), source=$('source');
   const searchButton=form.querySelector('button[type="submit"]');
   let generation = 0, selectedRoute = null, stops = [], departures = null;
@@ -142,6 +183,7 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
   function showRegion(next) {
     ++generation;
     reset();
+    chosenDate=next?.available ? transportDate(next.timezone) : '';
     field.disabled=searchButton.disabled=!next?.available;
     source.hidden=!next?.sourceUrl;
     if(next?.sourceUrl)source.href=next.sourceUrl;
@@ -196,6 +238,7 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
     selectedRoute = null; stops = []; departures = null;
     selection.hidden = true; schedule.hidden = true;
     results.replaceChildren(); times.replaceChildren();
+    bounds=currentRegion()?.bounds || {from:'',through:''}; coverage.textContent='';
     scheduleStatus.textContent=''; message('');
   }
   function renderFavorites() {
@@ -227,33 +270,62 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
     save.textContent=liked?'★ В избранном':'☆ В избранное';
     save.setAttribute('aria-pressed',String(liked));
   }
+  function renderDates() {
+    const region=currentRegion();
+    if (!region?.available) return;
+    const today=transportDate(region.timezone), tomorrow=nextDate(today);
+    dateInput.min=bounds.from;
+    dateInput.max=bounds.through;
+    dateInput.value=chosenDate;
+    todayButton.disabled=!inBounds(today,bounds);
+    tomorrowButton.disabled=!inBounds(tomorrow,bounds);
+    todayButton.setAttribute('aria-pressed',String(chosenDate===today));
+    tomorrowButton.setAttribute('aria-pressed',String(chosenDate===tomorrow));
+    coverage.textContent=transportRange(bounds);
+  }
+  function selectDate(date) {
+    chosenDate=date;
+    loadSchedule();
+  }
   function renderTimes() {
     if (!departures) return;
-    const upcoming=upcomingTransportTimes(departures.times,departures.timezone);
-    times.replaceChildren(...upcoming.map(row=>{
+    const day=fullDayTransportTimes(departures.times,departures.timezone);
+    const fragment=document.createDocumentFragment();
+    for(const row of day){
       const li=document.createElement('li'), time=document.createElement('time');
       time.dateTime=new Date(row.time).toISOString();
       time.textContent=row.clock;
       li.append(time);
-      if(row.day){const date=document.createElement('small');date.textContent=row.day;li.append(date);}
-      return li;
-    }));
-    scheduleStatus.textContent=upcoming.length?'':'Ближайших отправлений в расписании нет.';
+      fragment.append(li);
+    }
+    times.replaceChildren(fragment);
+    scheduleStatus.textContent=day.length ? '' : 'На эту дату отправлений по расписанию нет.';
   }
   async function loadSchedule() {
     const ticket=++generation, current=currentSelection();
     departures=null; times.replaceChildren(); renderSave();
     schedule.hidden=!current;
     if (!current) return;
+    renderDates();
     refresh.disabled=true;
-    scheduleStatus.textContent='Загружаю расписание…';
+    if (!inBounds(chosenDate,bounds)) {
+      scheduleStatus.textContent=chosenDate ? 'На эту дату источник не предоставляет расписание. Выбери другую дату.' : 'Выбери дату для поиска.';
+      return;
+    }
+    scheduleStatus.textContent='Загружаю расписание на весь день…';
     try {
-      const fresh=await api.departures(current.region,current.route.id,current.stopId,current.directionId);
+      const fresh=await api.departures(current.region,current.route.id,current.stopId,current.directionId,chosenDate);
       if(ticket!==generation)return;
+      if(fresh.bounds.from || fresh.bounds.through){bounds=fresh.bounds;renderDates();}
       departures=fresh;renderTimes();
-    } catch {
+    } catch (error) {
       if(ticket!==generation)return;
-      scheduleStatus.textContent='Расписание пока недоступно. Попробуй обновить.';
+      if(error.code==='schedule-range'){
+        if(error.bounds.from || error.bounds.through){bounds=error.bounds;renderDates();}
+        scheduleStatus.textContent='На эту дату источник не предоставляет расписание. Выбери другую дату.';
+      } else {
+        scheduleStatus.textContent='Расписание пока недоступно. Попробуй обновить.';
+      }
     } finally { if(ticket===generation)refresh.disabled=false; }
   }
   function chooseStop(selectedDirection) {
@@ -273,6 +345,7 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
       if(ticket!==generation)return;
       if(!data.stops.length) {message('Для этого маршрута остановки пока недоступны.');return;}
       selectedRoute=route;stops=data.stops;
+      if(data.bounds.from || data.bounds.through)bounds=data.bounds;
       $('route-title').textContent=route.number+(route.name?' · '+route.name:'');
       pickOptions(stopInput,'Выбери остановку',stops,favorite?.stopId);
       selection.hidden=false;message('');
@@ -308,6 +381,9 @@ export function mountTransport({root, endpoint, storage, account, toast = () => 
   stopInput.onchange=()=>chooseStop();
   directionInput.onchange=loadSchedule;
   refresh.onclick=loadSchedule;
+  dateInput.onchange=()=>selectDate(dateInput.value);
+  todayButton.onclick=()=>selectDate(transportDate(currentRegion().timezone));
+  tomorrowButton.onclick=()=>selectDate(nextDate(transportDate(currentRegion().timezone)));
   save.onclick=()=>{
     const current=currentSelection();if(!current)return;
     try {

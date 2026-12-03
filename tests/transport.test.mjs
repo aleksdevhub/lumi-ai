@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTransportApi, normalizeTransportQuery, transportFavorites, upcomingTransportTimes} from '../transport.mjs';
+import {createTransportApi, normalizeTransportQuery, transportFavorites, fullDayTransportTimes, transportDate, validTransportDate} from '../transport.mjs';
 
 const route = {id:'town-a:bus:10',number:'10',name:'Центр — Вокзал'};
 const stop = {id:'stop/a',name:'Площадь',directions:[{id:'east',name:'Вокзал'}]};
@@ -8,8 +8,8 @@ function fixture(responses) {
   const calls = [];
   return {calls, api:createTransportApi({endpoint:'https://example.test/',fetch:async (url,options)=>{
     calls.push({url,options});
-    const response=responses.shift();
-    return {ok:Boolean(response),json:async()=>response};
+    const response=responses.shift(), status=response?.fixtureStatus || (response ? 200 : 503);
+    return {ok:status===200,status,json:async()=>response};
   }})};
 }
 
@@ -20,46 +20,64 @@ test('route searches are bounded numbers or identifiers, not personal prose or U
 
 test('coverage and official HTTPS sources are explicit rather than inferred', async () => {
   const {api,calls}=fixture([{regions:[
-    {id:'a',name:'Первый край',sourceUrl:'https://transport.example.net/routes',available:true},
+    {id:'a',name:'Первый край',sourceUrl:'https://transport.example.net/routes',available:true,timezone:'Asia/Yekaterinburg'},
     {id:'b',name:'Второй край',sourceUrl:'javascript:alert(1)',available:false},
   ]}]);
   assert.deepEqual(await api.regions(),[
-    {id:'a',name:'Первый край',sourceUrl:'https://transport.example.net/routes',available:true},
-    {id:'b',name:'Второй край',sourceUrl:'',available:false},
+    {id:'a',name:'Первый край',sourceUrl:'https://transport.example.net/routes',available:true,timezone:'Asia/Yekaterinburg',bounds:{from:'',through:''}},
+    {id:'b',name:'Второй край',sourceUrl:'',available:false,timezone:'',bounds:{from:'',through:''}},
   ]);
   assert.equal(calls[0].url.pathname,'/transport/regions');
 });
 
 test('region, route, stop, and direction query scopes are sent as anonymous requests', async () => {
-  const {api,calls}=fixture([{routes:[route,route]},{route,stops:[stop]},
-    {departures:[{time:'2026-12-05T13:45:00+05:00'}],timezone:'Asia/Yekaterinburg'}]);
+  const {api,calls}=fixture([{routes:[route,route]},{route,stops:[stop],serviceFrom:'2026-12-04',serviceThrough:'2026-12-07'},
+    {departures:[{time:'2026-12-05T13:45:00+05:00'}],timezone:'Asia/Yekaterinburg',date:'2026-12-05'}]);
   assert.deepEqual(await api.routes('a',' 10 '),[route]);
-  assert.deepEqual(await api.route('a',route.id),{stops:[stop]});
-  assert.deepEqual(await api.departures('a',route.id,stop.id,'east'),{
-    times:[Date.parse('2026-12-05T08:45:00Z')],timezone:'Asia/Yekaterinburg',
+  assert.deepEqual(await api.route('a',route.id),{stops:[stop],bounds:{from:'2026-12-04',through:'2026-12-07'}});
+  assert.deepEqual(await api.departures('a',route.id,stop.id,'east','2026-12-05'),{
+    times:[Date.parse('2026-12-05T08:45:00Z')],timezone:'Asia/Yekaterinburg',date:'2026-12-05',bounds:{from:'',through:''},
   });
   assert.equal(calls[0].url.searchParams.get('region'),'a');
   assert.equal(calls[1].url.searchParams.get('region'),'a');
   assert.equal(calls[2].url.searchParams.get('stopId'),stop.id);
   assert.equal(calls[2].url.searchParams.get('directionId'),'east');
+  assert.equal(calls[2].url.searchParams.get('date'),'2026-12-05');
   assert.ok(calls.every(({options})=>options.credentials==='omit' && options.body===undefined && !options.headers));
 });
 
-test('unavailable or malformed schedules fail closed; authenticated results are not required', async () => {
-  const {api}=fixture([null,{departures:[{time:'2026-12-05T13:45:00'}],timezone:'Asia/Yekaterinburg'},
-    {departures:[],timezone:'not an IANA zone'},{departures:[],timezone:'Europe/Moscow'}]);
-  const departures=()=>api.departures('a',route.id,stop.id,'east');
-  await assert.rejects(departures());
-  await assert.rejects(departures());
-  await assert.rejects(departures());
-  assert.deepEqual(await departures(),{times:[],timezone:'Europe/Moscow'});
+test('unavailable, malformed, wrong-day schedules fail closed; empty valid day is distinguished', async () => {
+  const date='2026-12-05';
+  const {api}=fixture([null,{departures:[{time:'2026-12-05T13:45:00'}],date,timezone:'Asia/Yekaterinburg'},
+    {departures:[],date,timezone:'not an IANA zone'},{departures:[{time:'2026-12-05T21:59:00Z'}],date,timezone:'Europe/Moscow'},
+    {departures:[],date:'2026-12-06',timezone:'Europe/Moscow'},{departures:[],date,timezone:'Europe/Moscow'}]);
+  const departures=()=>api.departures('a',route.id,stop.id,'east',date);
+  for(let i=0;i<5;i++) await assert.rejects(departures());
+  assert.deepEqual(await departures(),{times:[],timezone:'Europe/Moscow',date,bounds:{from:'',through:''}});
 });
 
-test('times exclude expired departures, de-duplicate, sort, and use region timezone and date', () => {
-  const now=Date.parse('2026-12-04T18:44:00Z');
-  const sameDay=Date.parse('2026-12-04T18:45:00Z'), nextDay=Date.parse('2026-12-04T19:04:00Z');
-  const rows=upcomingTransportTimes([nextDay, sameDay-120000,sameDay,sameDay,NaN],'Asia/Yekaterinburg',now);
-  assert.deepEqual(rows,[{time:sameDay,day:'',clock:'23:45'},{time:nextDay,day:'5 дек.',clock:'00:04'}]);
+test('coverage error returns published date bounds instead of fabricated times', async () => {
+  const {api}=fixture([{fixtureStatus:422,serviceFrom:'2026-12-06',serviceThrough:'2026-12-30'}]);
+  await assert.rejects(api.departures('a',route.id,stop.id,'east','2026-12-05'),
+    {code:'schedule-range',bounds:{from:'2026-12-06',through:'2026-12-30'}});
+});
+
+test('local civil date follows region timezone and validates calendar dates', () => {
+  const instant=Date.parse('2026-12-04T20:04:00Z');
+  assert.equal(transportDate('Europe/Moscow',instant),'2026-12-04');
+  assert.equal(transportDate('Asia/Yekaterinburg',instant),'2026-12-05');
+  assert.equal(validTransportDate('2028-02-29'),true);
+  assert.equal(validTransportDate('2026-02-29'),false);
+  assert.equal(validTransportDate('2026-2-2'),false);
+});
+
+test('full-day display includes earlier departures, duplicates and more than six records', () => {
+  const first=Date.parse('2026-12-04T19:04:00Z');
+  const times=Array.from({length:10},(_,i)=>first+3600000*i).reverse();
+  const rows=fullDayTransportTimes([...times,first,NaN],'Asia/Yekaterinburg');
+  assert.equal(rows.length,11);
+  assert.deepEqual(rows.slice(0,2),[{time:first,clock:'00:04'},{time:first,clock:'00:04'}]);
+  assert.equal(rows.at(-1).clock,'09:04');
 });
 
 test('favorites are isolated by signed account and distinguish matching route numbers across regions', () => {

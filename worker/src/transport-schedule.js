@@ -9,6 +9,9 @@ const regionPattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const routePattern = /^([a-z0-9][a-z0-9-]{0,47}):([a-f0-9]{20})$/;
 const stopPattern = /^[a-f0-9]{20}$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
+const maxDirectionTimes = 9000;
+const maxDailyDepartures = 2000;
 const directionPattern = /^[a-f0-9]{20}$/;
 const sourcePattern = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[\/?#]|$)/i;
 const maxAge = 14 * 86400000;
@@ -72,10 +75,20 @@ function clockAt(timestamp, timezone) {
     offset:f.timeZoneName.replace(/^GMT/,'') || '+00:00'};
 }
 
+function validDate(value) {
+  if (typeof value !== 'string' || !datePattern.test(value)) return false;
+  const timestamp = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0,10) === value;
+}
+
+function scheduleBounds(info) {
+  return {timezone:info.timezone, serviceFrom:info.from, serviceThrough:info.through};
+}
+
 function regionMetadata(x, now) {
   const age = now - Date.parse(x?.sourceUpdated);
   const complete = x && regionPattern.test(x.id) && label(x.name) && safeUrl(x.sourceUrl) && safeUrl(x.licenseUrl) &&
-    datePattern.test(x.from) && datePattern.test(x.through) && age >= -3600000 && age < maxAge;
+    validDate(x.from) && validDate(x.through) && age >= -3600000 && age < maxAge;
   if (!complete) return null;
   try {
     const {date} = clockAt(now,x.timezone);
@@ -90,7 +103,7 @@ function routeLabel(x,region) {
 }
 
 function departTime(local,zone) {
-  if (!/^\d{4}-\d{2}-\d{2}T[0-2]\d:[0-5]\d:[0-5]\d$/.test(local)) return '';
+  if (local.length !== 19 || local[10] !== 'T' || !validDate(local.slice(0,10)) || !clockPattern.test(local.slice(11))) return '';
   const asUtc = Date.parse(local + 'Z');
   if (!Number.isFinite(asUtc)) return '';
   const guess = local + clockAt(asUtc,zone).offset;
@@ -101,6 +114,25 @@ function departTime(local,zone) {
   const actual = local + check.offset;
   const second = clockAt(Date.parse(actual),zone);
   return second.date + 'T' + second.time === local ? actual : '';
+}
+
+function departuresForDay(times, date, timezone) {
+  // For a date without an offset change, form the timestamps using the
+  // offset that applies to its entire civil day. On transition dates,
+  // verify each time and omit nonexistent wall-clock times.
+  const midnight = Date.parse(date+'T00:00:00Z');
+  const offsets = [midnight-14*3600000,midnight,midnight+24*3600000,midnight+38*3600000]
+    .map(t=>clockAt(t,timezone).offset);
+  const fixedOffset = offsets.every(x=>x===offsets[0]) ? offsets[0] : '';
+  const prefix = date+'T';
+  const clocks = new Set();
+  for (const local of times) {
+    if (typeof local !== 'string' || !local.startsWith(prefix) || !clockPattern.test(local.slice(11))) continue;
+    clocks.add(local);
+    if (clocks.size > maxDailyDepartures) return null;
+  }
+  return [...clocks].sort().map(local=>fixedOffset ? local+fixedOffset : departTime(local,timezone))
+    .filter(Boolean).map(time=>({time}));
 }
 
 export async function transportResponse(url, env, now = Date.now()) {
@@ -115,8 +147,8 @@ export async function transportResponse(url, env, now = Date.now()) {
     }
   }
   if (path === '/transport/regions') {
-    const fallback = new Map(openRegions.map(x=>[x.id,{...x,available:false}]));
-    for (const x of regions.values()) fallback.set(x.id,{id:x.id,name:label(x.name),sourceUrl:safeUrl(x.sourceUrl), available:true});
+    const fallback = new Map(openRegions.map(x=>[x.id,{...x, timezone:'Europe/Moscow',available:false}]));
+    for (const x of regions.values()) fallback.set(x.id,{id:x.id,name:label(x.name),sourceUrl:safeUrl(x.sourceUrl), ...scheduleBounds(x), available:true});
     return result({regions:[...fallback.values()]});
   }
   if (path === '/transport/routes') {
@@ -141,6 +173,14 @@ export async function transportResponse(url, env, now = Date.now()) {
     const [,,key] = match, region = match[1];
     if (!regions.has(region)) return unavailable();
     const info = regions.get(region);
+    const dateParams = departures ? url.searchParams.getAll('date') : [];
+    const date = dateParams[0];
+    if (dateParams.length > 1 || (dateParams.length && !validDate(date))) {
+      return result({error:'Укажи существующую дату в формате ГГГГ-ММ-ДД.'},400);
+    }
+    if (date && (date < info.from || date > info.through)) {
+      return result({error:'На выбранную дату нет проверенного расписания.', date, ...scheduleBounds(info)},422);
+    }
     const detail = await boundedJson(region+'/'+key+'.json',2097152);
     const route = routeLabel(detail?.route,region);
     if (!route || route.id !== id || !Array.isArray(detail?.stops)) return result({error:'Маршрут не найден.'},404);
@@ -151,19 +191,25 @@ export async function transportResponse(url, env, now = Date.now()) {
       const stop = detail.stops.find(s=>s.id===stopId);
       const direction = stop?.directions?.find(d=>d.id===directionId);
       if (!direction || !Array.isArray(direction.times)) return result({error:'Нет такой остановки или направления.'},404);
+      if (date) {
+        const rows = direction.times.length <= maxDirectionTimes ?
+          departuresForDay(direction.times,date,info.timezone) : null;
+        if (!rows) return result({error:'Не удалось загрузить полный список отправлений за день.'},503);
+        return result({departures:rows,date,...scheduleBounds(info),sourceUrl:info.sourceUrl});
+      }
       const localClock = clockAt(now,info.timezone);
       const nowLocal = localClock.date+'T'+localClock.time;
-      const output = [...new Set(direction.times.slice(0,9000)
+      const output = [...new Set(direction.times.slice(0,maxDirectionTimes)
         .filter(s=>typeof s==='string' && s>=nowLocal && s.slice(0,10)<=info.through).slice(0,40)
         .map(s=>departTime(s,info.timezone)))]
         .filter(time=>time && Date.parse(time)>=now).sort((a,b)=>Date.parse(a)-Date.parse(b))
         .slice(0,12).map(time=>({time}));
-      return result({departures:output, timezone:info.timezone, sourceUrl:info.sourceUrl, serviceThrough:info.through});
+      return result({departures:output, ...scheduleBounds(info), sourceUrl:info.sourceUrl});
     }
     const stops = detail.stops.slice(0,400).filter(s=>stopPattern.test(s.id) && label(s.name) && Array.isArray(s.directions))
       .map(s=>({id:s.id,name:label(s.name),directions:s.directions.filter(d=>directionPattern.test(d.id) && label(d.name))
         .map(d=>({id:d.id,name:label(d.name)}))})).filter(s=>s.directions.length);
-    return result({route,stops,timezone:info.timezone,sourceUrl:info.sourceUrl});
+    return result({route,stops,...scheduleBounds(info),sourceUrl:info.sourceUrl});
   }
   return result({error:'Not found'},404);
 }

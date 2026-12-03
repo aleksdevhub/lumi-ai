@@ -9,7 +9,8 @@ const routeId = 'moscow:' + routeKey, stopId = 'aaaaaaaaaaaaaaaaaaaa', direction
 const detail = {
   route:{id:routeId, number:'м1', name:'Пример'},
   stops:[{id:stopId, name:'Площадь', directions:[{id:directionId,name:'Музей',times:[
-    '2026-12-03T22:14:00','2026-12-03T22:30:00','2026-12-04T00:01:00','2026-12-08T00:01:00',
+    ...Array.from({length:20},(_,i) => '2026-12-03T07:'+String(i).padStart(2,'0')+':00'),
+    '2026-12-03T07:00:00','2026-12-03T27:01:00','2026-12-03T22:14:00','2026-12-03T22:30:00','2026-12-04T00:01:00','2026-12-08T00:01:00',
   ]}]}],
 };
 const get = (path, env=enabled, at=now) => transportResponse(new URL('https://offline.test'+path),env,at);
@@ -52,5 +53,25 @@ test('static schedules: fresh licensed dates only; exact region/route namespaces
   const x = await get('/transport/departures?routeId='+encodeURIComponent(routeId)+'&stopId='+stopId+'&directionId='+directionId);
   assert.deepEqual(x.body.departures,[{time:'2026-12-03T22:30:00+03:00'},{time:'2026-12-04T00:01:00+03:00'}]);
   assert.equal(x.body.timezone,'Europe/Moscow');
+  const dayPath = '/transport/departures?routeId='+encodeURIComponent(routeId)+'&stopId='+stopId+'&directionId='+directionId;
+  const full = await get(dayPath+'&date=2026-12-03');
+  assert.equal(full.status,200);
+  assert.equal(full.body.date,'2026-12-03');
+  assert.equal(full.body.serviceFrom,'2026-12-03');
+  assert.equal(full.body.serviceThrough,'2026-12-05');
+  assert.equal(full.body.departures.length,22,'full list should include earlier trips and not have the 12 item upcoming cap');
+  assert.equal(full.body.departures[0].time,'2026-12-03T07:00:00+03:00');
+  assert.equal(full.body.departures.at(-1).time,'2026-12-03T22:30:00+03:00');
+  assert.deepEqual((await get(dayPath+'&date=2026-12-04')).body.departures,
+    [{time:'2026-12-04T00:01:00+03:00'}]);
+  assert.deepEqual((await get(dayPath+'&date=2026-12-05')).body.departures,[]);
+  for (const date of ['2026-02-30','2026-2-2','','2026-12-03T00:00:00','2026-12-03&date=2026-12-03']) {
+    assert.equal((await get(dayPath+'&date='+date)).status,400);
+  }
+  const unavailableDay = await get(dayPath+'&date=2026-12-06');
+  assert.equal(unavailableDay.status,422);
+  assert.equal(unavailableDay.body.serviceThrough,'2026-12-05');
+  assert.equal((await get('/transport/routes/'+encodeURIComponent(routeId))).body.serviceFrom,'2026-12-03');
+  assert.equal(regions.body.regions[0].timezone,'Europe/Moscow');
   assert.deepEqual(calls,['manifest.json','moscow/routes.json','moscow/'+routeKey+'.json']);
 });
