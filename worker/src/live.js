@@ -246,18 +246,37 @@ function articleData(html, url) {
   return null;
 }
 
-async function fromPublisher(url) {
+function lentaMobileData(html, url) {
+  const title = plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '').slice(0, 200);
+  const body = html.match(/<div\b[^>]*class=["'][^"']*\bb-topic__body\b[^"']*["'][^>]*>([\s\S]*?)<div\b[^>]*class=["'][^"']*\bb-topic__footer\b/i)?.[1] || '';
+  const snippet = [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map(match => plain(match[1])).filter(Boolean).join('\n').slice(0,10000);
+  return title && snippet.length >= 80 ? {title, url, snippet, reader: 'publisher-mobile'} : null;
+}
+
+async function fromPublisher(url, mobile = false) {
   try {
-    const response = await fetch(url.href, {headers: {'User-Agent': agent, Accept: 'text/html'}, signal: AbortSignal.timeout(5500), redirect: 'error'});
+    const address = mobile ? url.href.replace(/\/?$/, '/amp/') : url.href;
+    const response = await fetch(address, {headers: {'User-Agent': agent, Accept: 'text/html'}, signal: AbortSignal.timeout(5500), redirect: 'error'});
     if (!response.ok || !response.body || !response.headers.get('Content-Type')?.toLowerCase().includes('text/html')) return null;
-    return articleData(await readBoundedBody(response, 524288), url.href);
+    const html = await readBoundedBody(response, 524288);
+    if (mobile) return lentaMobileData(html, url.href);
+    const article = articleData(html, url.href);
+    return article ? {...article, reader: 'publisher'} : null;
   } catch { return null; }
+}
+
+function feedArticle(item, url) {
+  if (!item) return null;
+  const snippet = typeof item.snippet === 'string' && item.snippet.length >= 25 ? item.snippet : '';
+  return {title: item.title, url: url.href, snippet, date: item.date,
+    ...(snippet ? {rssExcerpt: true, reader: 'rss'} : {headlineOnly: true, reader: 'headline'})};
 }
 
 async function fromPublisherFeed(url, feeds) {
   const lists = await Promise.all(feeds.map(feed => recentFeed(feed, 3500)));
-  const item = lists.flat().find(row => sameArticle(row.url, url.href) && row.snippet.length >= 25);
-  return item ? {title: item.title, url: url.href, snippet: item.snippet, date: item.date, rssExcerpt: true} : null;
+  const matches = lists.flat().filter(row => sameArticle(row.url, url.href));
+  return feedArticle(matches.find(row => row.snippet.length >= 25) || matches[0], url);
 }
 
 async function proxyPage(url) {
@@ -271,11 +290,11 @@ async function proxyPage(url) {
     if (start < 0 || /Warning: Target URL returned error|checking your browser|verify you are human/i.test(raw.slice(0,1500))) return null;
     const snippet = raw.slice(start+17).trim().slice(0,10000);
     if (snippet.length < 40) return null;
-    return {title: (raw.match(/^Title:\s*(.+)$/m)?.[1] || url.hostname).slice(0,160), url: url.href, snippet};
+    return {title: (raw.match(/^Title:\s*(.+)$/m)?.[1] || url.hostname).slice(0,160), url: url.href, snippet, reader: 'proxy'};
   } catch { return null; }
 }
 
-export async function readPage(address) {
+export async function readPage(address, feedItem = null) {
   let url;
   try { url = new URL(address); } catch { return null; }
   const host = url.hostname;
@@ -292,8 +311,12 @@ export async function readPage(address) {
   const canonical = new URL(url.origin + url.pathname);
   const article = await fromPublisher(canonical);
   if (article) return article;
-  const [viaProxy, viaFeed] = await Promise.all([proxyPage(canonical), fromPublisherFeed(canonical, publisher[1])]);
-  return viaProxy || viaFeed;
+  const [viaMobile, viaProxy, viaFeed] = await Promise.all([
+    host === 'lenta.ru' ? fromPublisher(canonical, true) : null,
+    proxyPage(canonical),
+    feedItem && sameArticle(feedItem.url, canonical.href) ? feedArticle(feedItem, canonical) : fromPublisherFeed(canonical, publisher[1]),
+  ]);
+  return viaMobile || viaProxy || viaFeed;
 }
 
 export async function lookup(kind,query) {

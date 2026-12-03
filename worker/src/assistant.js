@@ -443,6 +443,12 @@ async function lookupReply(name, query, question, context) {
         ...(context.source && {sources: [context.source], checkedAt: new Date().toISOString()}),
       };
     }
+    if (page.headlineOnly) {
+      return {
+        reply: '«' + page.title + '»\n\nИздание опубликовало в ленте только заголовок. Полный текст сейчас недоступен, поэтому по нему нельзя подтвердить детали. Оригинал по ссылке ниже.',
+        sources: [{title:page.title,url:page.url}], checkedAt: new Date().toISOString(),
+      };
+    }
     rows=[page];
   } else {
     rows=await lookup(name,query);
@@ -457,7 +463,7 @@ async function lookupReply(name, query, question, context) {
   const reply = (rssExcerpt ? 'По анонсу редакции (полный текст недоступен):\n\n' : '') +
     fallback(name,rows.map(r=>({...r,snippet:r.snippet?.slice(0,350)})));
   return {reply, sources:rows.map(({title,url})=>({title,url})), checkedAt:date,
-    evidence: rows.map(({url,...facts},i)=>({source:i+1,...facts})),
+    evidence: rows.map(({url,reader,...facts},i)=>({source:i+1,...facts})),
     ...(rssExcerpt && {rssExcerpt}),
     ...(page && !rssExcerpt && {note:{title:page.title,url:page.url,date,excerpt:page.snippet.slice(0,450)}})};
 }

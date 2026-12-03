@@ -178,7 +178,7 @@ test('blocked article falls back to the exact publisher RSS item and labels the 
       return new Response('<rss><channel>' + row(article+'different/', 'Чужой текст не должен попасть в модель.') +
         row(article+'?utm_source=feed', 'Открытие маршрута подтверждено издателем.') + '</channel></rss>');
     }
-    if ([article, 'https://r.jina.ai/' + article].includes(String(url))) return new Response('', {status:403});
+    if ([article, article + 'amp/', 'https://r.jina.ai/' + article].includes(String(url))) return new Response('', {status:403});
     assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
     const parts = JSON.parse(options.body).contents.at(-1).parts;
     assert.ok(parts.some(part => part.text.includes('Доступен только анонс редакции в RSS') && part.text.includes('Открытие маршрута подтверждено издателем.')));
@@ -195,4 +195,43 @@ test('blocked article falls back to the exact publisher RSS item and labels the 
   assert.match(data.reply, /Точной даты в анонсе нет/);
   assert.equal(data.sources[0].url,article);
   assert.equal(data.note, undefined);
+});
+
+test('uses the publisher’s mobile article even when both the ordinary page and proxy fail and RSS is empty', async t => {
+  const article = 'https://lenta.ru/news/2000/01/01/example/';
+  const content = 'Полный текст мобильной страницы издателя сообщает, что испытания завершились 14 мая. Других дат в материале нет.';
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === article + 'amp/') {
+      const html = '<h1 class="b-topic__title">Тестовая публикация</h1><div class="b-topic__body"><p>' + content + '</p></div><div class="b-topic__footer"><p>Чужой материал</p></div>';
+      return new Response(html, {headers:{'Content-Type':'text/html'}});
+    }
+    if (url === article || url.startsWith('https://r.jina.ai/') || url === 'https://lenta.ru/rss/news') return new Response('', {status:403});
+    assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
+    const parts = JSON.parse(options.body).contents.at(-1).parts;
+    assert.ok(parts.some(part => part.text.includes(content)));
+    assert.ok(parts.every(part => !part.text.includes('Чужой материал')));
+    return Response.json({candidates: [{content: {parts: [{text: 'Согласно публикации, испытания завершились 14 мая.'}]}}]});
+  });
+  const result = await post('/chat', {
+    model:'lumi-nova',
+    messages:[message('/прочитай ' + article + '\nРазбери эту публикацию подробно по-русски.')],
+  });
+  const data = await result.json();
+  assert.equal(data.sources[0].url, article);
+  assert.match(data.reply, /14 мая/);
+});
+
+test('if only the exact RSS headline exists, cites it without calling the model', async t => {
+  const article = 'https://lenta.ru/news/2000/01/01/example/';
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url === 'https://lenta.ru/rss/news') return new Response('<rss><channel><item><title>Точный заголовок</title><link>' + article +
+      '</link><description/><pubDate>' + new Date().toUTCString() + '</pubDate></item></channel></rss>');
+    assert.ok([article, article+'amp/', 'https://r.jina.ai/'+article].includes(url));
+    return new Response('', {status:403});
+  });
+  const result = await post('/chat', {messages:[message('/прочитай ' + article)]});
+  const data = await result.json();
+  assert.match(data.reply, /Точный заголовок/);
+  assert.match(data.reply, /только заголовок/);
+  assert.equal(data.sources[0].url,article);
 });
