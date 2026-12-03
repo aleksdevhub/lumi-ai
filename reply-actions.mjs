@@ -80,7 +80,7 @@ export async function copyReplyText(text, {navigator = globalThis.navigator, doc
   }
 }
 
-function speechText(value) {
+export function speechText(value) {
   return String(value || '')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
@@ -90,8 +90,7 @@ function speechText(value) {
     .replace(/\s+/g,' ').trim();
 }
 
-function speechChunks(text) {
-  const limit = 220;
+export function speechChunks(text, limit = 220) {
   const parts = [];
   let remaining = text;
   while (remaining.length > limit) {

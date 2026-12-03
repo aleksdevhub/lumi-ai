@@ -48,3 +48,7 @@
 #chat .reply-turn { max-inline-size:100%; min-inline-size:0; }
 #chat .reply-turn .message.system { max-inline-size:100%; width:fit-content; }
 #chat .reply-tools { margin-block-start:1px; }
+#chat button.reply-tool[data-reply-loading] {
+  border-style:dashed;
+  border-color:var(--quiet, currentColor);
+}

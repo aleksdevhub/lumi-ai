@@ -1,5 +1,6 @@
 import {createNewsMarks, newsMarkLimit, newsMarkUrl, pendingBookmark} from './news-marks.mjs?v=2';
-import {copyReplyText, createReplyRatings, createReplySpeech} from './reply-actions.mjs?v=1';
+import {copyReplyText, createReplyRatings} from './reply-actions.mjs?v=2';
+import {createNeuralReplySpeech} from './reply-neural.mjs?v=1';
 import {newsImageUrl} from './news-media.mjs?v=2';
 import {newsSourceLimit, newsSourceCatalog, connectedNewsSource, normalizeNewsSource, createNewsSourcePreferences, mergePersonalNews} from './news-sources.mjs?v=1';
 import {weatherRequest, imageRequest} from './intents.mjs?v=nova-reliability-1';
@@ -847,20 +848,41 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   });
 
   const replyRatings = createReplyRatings({storage:localStorage,account:tg?.initData ? telegramId : null});
-  const replySpeech = createReplySpeech({
-    onChange: activeId => {
+  const replySpeech = createNeuralReplySpeech({
+    requestAudio: API_ENDPOINT && tg?.initData ? async (text,voice,signal) => {
+      const fetchController = new AbortController();
+      const cancel = () => fetchController.abort();
+      signal.addEventListener('abort',cancel,{once:true});
+      if (signal.aborted) cancel();
+      const timer = setTimeout(cancel,12000);
+      try {
+        const result = await fetch(API_ENDPOINT.replace(/\/$/,'') + '/speak', {
+          method:'POST', headers:{'Content-Type':'application/json'}, signal:fetchController.signal,
+          body:JSON.stringify({initData:tg.initData,voice,text}),
+        });
+        if (!result.ok || !result.headers.get('Content-Type')?.startsWith('audio/')) throw Error('Neural voice unavailable');
+        return await result.arrayBuffer();
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort',cancel);
+      }
+    } : undefined,
+    onChange: (activeId, stage) => {
       setVoiceAudioMode(activeId ? 'playback' : 'auto');
-      for (const button of $$('[data-reply-speech]')) paintReplySpeech(button, button.dataset.replySpeech, activeId);
+      for (const button of $$('[data-reply-speech]')) paintReplySpeech(button, button.dataset.replySpeech, activeId, stage);
     },
+    onFallback: () => toast('Нейроголос недоступен. Использую голос устройства.'),
     onError: reason => toast(reason === 'unsupported' ? 'На этом устройстве озвучка недоступна.' : 'Не удалось озвучить этот ответ.'),
   });
 
-  function paintReplySpeech(button,id,activeId = replySpeech.current()) {
+  function paintReplySpeech(button,id,activeId = replySpeech.current(),stage = replySpeech.status()) {
     const active = id === activeId;
+    const loading = active && stage === 'loading';
     const label = active ? 'Остановить озвучку' : 'Озвучить ответ';
     button.setAttribute('aria-pressed',String(active));
     button.setAttribute('aria-label',label);
-    button.title = label;
+    button.title = loading ? 'Готовлю озвучку. Нажми, чтобы отменить.' : label;
+    button.toggleAttribute('data-reply-loading',loading);
     setIcon(button,active ? 'stop' : 'speaker');
   }
 
@@ -910,7 +932,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (details.body?.trim()) {
       const speak = replyAction('Озвучить ответ','speaker',() => {
         if (voicePanel.open || capture) return;
-        replySpeech.toggle(item.id,details.body,storage.read('voiceChoice','system'));
+        replySpeech.toggle(item.id,details.body,storage.read('voiceChoice','female'));
       });
       speak.dataset.replySpeech = item.id;
       paintReplySpeech(speak,item.id);
