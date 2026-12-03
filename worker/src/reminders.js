@@ -1,3 +1,4 @@
+import {feedbackAlarm, handleFeedbackLedger} from './feedback.js';
 import {callTelegram, openLumiButton} from './telegram.js';
 import {lookup, worldNews} from './live.js';
 import {communicationStyles, dailyTopicLimit, defaultDailyTopic, normalizeDailyTopics, normalizePersonality} from '../../assistant-settings.mjs';
@@ -135,6 +136,7 @@ export class LumiReminders {
   }
 
   async fetch(request) {
+    if (new URL(request.url).pathname.startsWith('/feedback/')) return handleFeedbackLedger(request,this.ctx);
     const {chatId, updateId, action, value} = await request.json();
     return this.ctx.blockConcurrencyWhile(async () => {
       const state = await this.ctx.storage.get('state') || {chatId, offset:180, daily:null, reminders:[], recent:[]};
@@ -201,6 +203,7 @@ export class LumiReminders {
   }
 
   async alarm() {
+    if (await feedbackAlarm(this.ctx)) return;
     const state = await this.ctx.storage.get('state');
     if (!state) return;
     const jobs = [...state.reminders, ...(state.daily ? [state.daily] : [])];

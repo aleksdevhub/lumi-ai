@@ -6,6 +6,7 @@ import {normalizeSources} from '../../source-followup.mjs';
 import {normalizePersonality} from '../../assistant-settings.mjs';
 import {PcRelay, matches} from './pc.js';
 import {handleTelegram} from './bot.js';
+import {feedbackStub, messageIdPattern} from './feedback.js';
 export {PcRelay};
 export {LumiReminders} from './reminders.js';
 const encoder = new TextEncoder();
@@ -29,7 +30,7 @@ function response(data, status, origin) {
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Vary": "Origin" };
   if (origin) {
     headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Methods"] = "POST, GET, OPTIONS";
+    headers["Access-Control-Allow-Methods"] = "POST, GET, DELETE, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type, X-Lumi-Pair";
     headers["Access-Control-Max-Age"] = "86400";
   }
@@ -67,8 +68,23 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const allowed = origin === env.ALLOWED_ORIGIN ? origin : "";
-    if (request.method === "OPTIONS") return allowed ? new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": allowed, "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Lumi-Pair", "Access-Control-Max-Age": "86400", "Vary": "Origin" } }) : new Response(null, { status: 403 });
+    if (request.method === "OPTIONS") return allowed ? new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": allowed, "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Lumi-Pair", "Access-Control-Max-Age": "86400", "Vary": "Origin" } }) : new Response(null, { status: 403 });
     const url = new URL(request.url);
+    if (url.pathname === '/feedback/summary' && request.method === 'GET') {
+      const secret = env.FEEDBACK_SUMMARY_TOKEN;
+      if (!env.REMINDERS || typeof secret !== 'string' || !/^[a-zA-Z0-9_-]{32,128}$/.test(secret))
+        return response({error:'Not found'},404);
+      const provided = request.headers.get('Authorization') || '';
+      const expected = 'Bearer ' + secret;
+      if (provided.length !== expected.length) return response({error:'Unauthorized'},401);
+      let mismatch = 0;
+      for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
+      if (mismatch) return response({error:'Unauthorized'},401);
+      try {
+        const aggregate = await feedbackStub(env).fetch('https://schedule/feedback/summary',{method:'POST',body:'{}'});
+        return response(await aggregate.json(),aggregate.status);
+      } catch { return response({error:'Feedback unavailable'},503); }
+    }
     if (request.method === 'POST' && url.pathname === '/telegram/start') {
       if (!env.TELEGRAM_BOT_TOKEN) return response({error: 'Bot unavailable'}, 503);
       const provided = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
@@ -113,6 +129,7 @@ export default {
       chatReplyStyle: 'lumi-direct-v1', newsDiscussion: 'publisher-context-v4',
       telegramReminders: Boolean(env.REMINDERS),
       assistantSettings: Boolean(env.REMINDERS),
+      feedback: Boolean(env.REMINDERS && env.TELEGRAM_BOT_TOKEN),
     }, 200, allowed);
     if (url.pathname === '/pc/connect' && request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       if (!await matches(request.headers.get('Sec-WebSocket-Protocol')?.split(',')[1]?.trim(), env.PC_HASH))
@@ -127,6 +144,41 @@ export default {
       return response({databaseReady:result.ok},result.status);
     }
     if (!allowed) return response({ error: "Origin not allowed" }, 403);
+    if (url.pathname === '/feedback' || url.pathname === '/feedback/consent') {
+      const action = url.pathname.endsWith('/consent') && request.method === 'POST' ? 'consent'
+        : url.pathname === '/feedback' && request.method === 'DELETE' ? 'revoke'
+        : url.pathname === '/feedback' && request.method === 'POST' ? 'vote' : null;
+      if (!action) return response({error:'Метод не поддерживается.'},405,allowed);
+      if (!env.REMINDERS || !env.TELEGRAM_BOT_TOKEN) return response({error:'Оценки временно недоступны.'},503,allowed);
+      if (Number(request.headers.get('Content-Length')) > 12000) return response({error:'Запрос слишком большой.'},413,allowed);
+      let body;
+      try {
+        const raw = await request.text();
+        if (encoder.encode(raw).byteLength > 12000) return response({error:'Запрос слишком большой.'},413,allowed);
+        body = JSON.parse(raw);
+      } catch { return response({error:'Некорректный запрос.'},400,allowed); }
+      const fields = action === 'vote' ? ['initData','messageId','vote'] : ['initData'];
+      if (!body || typeof body !== 'object' || Array.isArray(body) ||
+          Object.keys(body).length !== fields.length || !fields.every(key => Object.hasOwn(body,key)) ||
+          (action === 'vote' && (typeof body.messageId !== 'string' || !messageIdPattern.test(body.messageId) || !['up','down',null].includes(body.vote)))) {
+        return response({error:'Некорректная оценка.'},400,allowed);
+      }
+      const user = typeof body.initData === 'string' ? await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN) : null;
+      if (!Number.isSafeInteger(user?.id) || user.id <= 0) return response({error:'Открой LUMI через Telegram.'},401,allowed);
+      try {
+        const pepper = encoder.encode(env.FEEDBACK_PEPPER || env.TELEGRAM_BOT_TOKEN);
+        const actorBytes = await hmac(pepper, 'lumi-feedback-actor-v1:' + user.id);
+        const payload = {actor:hex(actorBytes)};
+        if (action === 'vote') {
+          payload.reply = hex(await hmac(actorBytes, 'lumi-feedback-reply-v1:' + body.messageId));
+          payload.vote = body.vote;
+        }
+        const result = await feedbackStub(env).fetch('https://schedule/feedback/' + action,{
+          method:'POST',body:JSON.stringify(payload),
+        });
+        return response(await result.json(),result.status,allowed);
+      } catch { return response({error:'Оценки временно недоступны.'},503,allowed); }
+    }
     if (request.method === 'POST' && url.pathname === '/daily/settings') {
       if (!env.REMINDERS || !env.TELEGRAM_BOT_TOKEN) return response({error:'LUMI Daily временно недоступна.'},503,allowed);
       if (Number(request.headers.get('Content-Length')) > 16000) return response({error:'Запрос слишком большой.'},413,allowed);

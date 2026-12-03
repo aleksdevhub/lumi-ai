@@ -1,5 +1,6 @@
 import {createNewsMarks, newsMarkLimit, newsMarkUrl, pendingBookmark} from './news-marks.mjs?v=2';
 import {copyReplyText, createReplyRatings} from './reply-actions.mjs?v=2';
+import {createFeedbackClient} from './feedback-client.mjs?v=1';
 import {createNeuralReplySpeech} from './reply-neural.mjs?v=1';
 import {newsImageUrl} from './news-media.mjs?v=2';
 import {newsSourceLimit, newsSourceCatalog, connectedNewsSource, normalizeNewsSource, createNewsSourcePreferences, mergePersonalNews} from './news-sources.mjs?v=1';
@@ -848,6 +849,45 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   });
 
   const replyRatings = createReplyRatings({storage:localStorage,account:tg?.initData ? telegramId : null});
+  const feedbackToggle = $('#reply-feedback-enabled');
+  const feedbackRetry = $('#reply-feedback-retry');
+  const feedbackStatus = $('#reply-feedback-status');
+  const feedback = createFeedbackClient({
+    storage:localStorage, account:telegramId, initData:tg?.initData, endpoint:API_ENDPOINT,
+    onState:renderFeedbackSettings,
+  });
+  function renderFeedbackSettings() {
+    const mode = feedback.mode();
+    feedbackToggle.checked = mode === 'on' || feedback.granting();
+    feedbackToggle.disabled = !feedback.available || mode === 'erase' || feedback.granting();
+    feedbackRetry.hidden = mode !== 'erase' || feedback.clearing();
+    feedbackStatus.textContent = !feedback.available ? 'Отправка оценок доступна только в Telegram.' :
+      feedback.granting() ? 'Включаю отправку оценок…' :
+      mode === 'erase' ? feedback.clearing() ? 'Удаляю оценки с сервера…' : 'Отправка выключена. Серверное удаление ещё не подтверждено.' : '';
+  }
+  function feedbackEraseFailed() {
+    renderFeedbackSettings();
+    toast('Не удалось удалить отправленные оценки. Можно повторить в настройках.');
+  }
+  feedbackToggle.addEventListener('change',async () => {
+    try {
+      const enable = feedbackToggle.checked;
+      const changed = await feedback.setEnabled(enable);
+      if (!enable && changed) toast('Отправленные оценки удалены.');
+    } catch {
+      renderFeedbackSettings();
+      if (feedback.mode() === 'erase') feedbackEraseFailed();
+      else toast('Не удалось изменить настройку отправки оценок.');
+    }
+  });
+  feedbackRetry.addEventListener('click',() => {
+    feedback.retryErase().then(changed => { if (changed) toast('Отправленные оценки удалены.'); }).catch(feedbackEraseFailed);
+  });
+  window.addEventListener('online',() => { feedback.retryErase().catch(()=>{}); });
+  window.addEventListener('storage',() => renderFeedbackSettings());
+  renderFeedbackSettings();
+  feedback.retryErase().catch(()=>{});
+
   const replySpeech = createNeuralReplySpeech({
     requestAudio: API_ENDPOINT && tg?.initData ? async (text,voice,signal) => {
       const fetchController = new AbortController();
@@ -920,6 +960,10 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         const rating = replyRatings.toggle(item.id,value);
         up.setAttribute('aria-pressed',String(rating === 'up'));
         down.setAttribute('aria-pressed',String(rating === 'down'));
+        feedback.vote(item.id,rating).catch(error => {
+          if (feedback.mode() === 'on') toast('Оценка сохранена на устройстве, отправить её не удалось.');
+          else if (error.status === 403) toast('Оценка сохранена на устройстве. Отправку можно снова включить в настройках.');
+        });
       } catch { toast('Не удалось сохранить оценку.'); }
     };
     const up = replyAction('Хороший ответ','up',() => rate('up'));

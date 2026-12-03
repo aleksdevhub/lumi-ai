@@ -240,6 +240,14 @@
           <p>Здесь хранятся профиль, заметки, планы и локальные копии чатов.</p>
           <p>Доступом к геопозиции и микрофону можно управлять в настройках Telegram или браузера.</p>
           <button id="clear-data" type="button">Очистить локальные данные</button>
+          <details id="reply-feedback">
+            <summary>Оценки ответов</summary>
+            <label><input id="reply-feedback-enabled" type="checkbox" aria-describedby="reply-feedback-info" disabled> Отправлять новые оценки для улучшения LUMI</label>
+            <p id="reply-feedback-info">По умолчанию оценки остаются на устройстве. После включения LUMI отправляет 👍 или 👎 и случайный номер ответа. Текст ответа и переписка не отправляются. Ранее поставленные оценки не отправляются.</p>
+            <p>Настройка действует на этом устройстве. При выключении ранее отправленные оценки для аккаунта удаляются с сервера, а локальные остаются.</p>
+            <p id="reply-feedback-status" role="status"></p>
+            <button type="button" id="reply-feedback-retry" hidden>Повторить удаление с сервера</button>
+          </details>
         </details>
       </div>
     </section>
@@ -421,4 +429,4 @@
       </div>
     </footer>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=neural-reply-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=reply-feedback-1"></script></body></html>
