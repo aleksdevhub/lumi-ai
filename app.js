@@ -1,3 +1,4 @@
+import {requestChat} from './chat-transport.mjs?v=1';
 import {mountTransport} from './transport.mjs?v=3';
 import {createNewsMarks, newsMarkLimit, newsMarkUrl, pendingBookmark} from './news-marks.mjs?v=2';
 import {copyReplyText, createReplyRatings} from './reply-actions.mjs?v=2';
@@ -1161,13 +1162,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         }
         if (photo) payload.photo = photo.data;
         const path = photo ? '/chat/photo' : '/chat';
-        const response = await fetch(API_ENDPOINT.replace(/\/$/, '') + path, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(payload),
-        });
-        data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Не удалось получить ответ');
+        data = await requestChat(API_ENDPOINT, path, payload);
       }
       if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('Модель не вернула ответ.');
       if (data.usedFallback && dialogId === target) toast('Nova временно недоступна. Ответ подготовила запасная модель.');
