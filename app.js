@@ -990,14 +990,31 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     return turn;
   }
 
+  const chatDayFormat = new Intl.DateTimeFormat('ru', {day:'numeric', month:'long'});
   function renderChat() {
     const list = dialogMessages(dialogId);
     $('#welcome').hidden = list.length > 0;
     const box = $('#messages');
     box.replaceChildren();
+    let lastDay;
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
     for (const item of list.slice(-30)) {
+      const timestamp = new Date(item.at ?? NaN);
+      const day = Number.isFinite(timestamp.getTime()) ? timestamp.toDateString() : null;
+      if (day && day !== lastDay) {
+        const label = document.createElement('div');
+        label.className = 'chat-day';
+        label.textContent = day === today.toDateString() ? 'Сегодня' :
+          day === yesterday.toDateString() ? 'Вчера' : chatDayFormat.format(timestamp);
+        box.append(label);
+        lastDay = day;
+      }
       const row = document.createElement('div');
       row.className = 'message ' + (item.role === 'assistant' ? 'system' : 'user');
+      row.setAttribute('role','group');
+      row.setAttribute('aria-label',item.role === 'assistant' ? 'Сообщение Lumi' : 'Твоё сообщение');
       const details=item.role==='assistant'?replyDetails(item.text):{body:item.text};
       row.textContent = details.body;
       appendForecast(row, details.cards);

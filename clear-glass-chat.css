@@ -1,0 +1,125 @@
+/* Approved clear-glass material. Limit blur to the floating controls; cards and
+   text retain the palette's existing opaque surfaces. */
+:root[data-palette] {
+  --clear-panel-fill: 48%;
+  --clear-panel-rim: rgb(255 255 255 / 82%);
+  --clear-panel-edge: rgb(38 32 41 / 24%);
+  --clear-panel-shadow: rgb(38 32 41 / 13%);
+  --clear-chat-wash: 12%;
+}
+:root[data-palette][data-theme="dark"] {
+  --clear-panel-fill: 39%;
+  --clear-panel-rim: rgb(255 245 244 / 31%);
+  --clear-panel-edge: rgb(255 245 244 / 23%);
+  --clear-panel-shadow: rgb(0 0 0 / 28%);
+  --clear-chat-wash: 15%;
+}
+:root[data-palette] .app-shell:has(#chat.active) {
+  background: radial-gradient(ellipse 66% 45% at 75% 100%,
+    color-mix(in srgb, var(--action) var(--clear-chat-wash), var(--paper)), transparent),
+    var(--paper);
+}
+:root[data-palette] .app-shell :is(.bottom-nav, #chat-form.composer, .topbar.chat-toolbar) {
+  border-color: var(--clear-panel-edge);
+  border-radius: 999px;
+  background: var(--tile);
+  box-shadow: inset 0 1px 0 var(--clear-panel-rim), 0 4px 14px var(--clear-panel-shadow);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-palette] .app-shell :is(.bottom-nav, #chat-form.composer, .topbar.chat-toolbar) {
+    background: color-mix(in srgb, var(--tile) var(--clear-panel-fill), transparent);
+    -webkit-backdrop-filter: blur(8px) saturate(.73);
+    backdrop-filter: blur(8px) saturate(.73);
+  }
+  :root[data-palette] #menu.history-drawer .history-drawer-tools .history-glass {
+    background: color-mix(in srgb, var(--drawer-base) 58%, transparent);
+    -webkit-backdrop-filter: blur(9px) saturate(.78);
+    backdrop-filter: blur(9px) saturate(.78);
+    box-shadow: inset 0 1px 0 var(--clear-panel-rim), 0 4px 12px var(--clear-panel-shadow);
+  }
+}
+:root[data-palette] .app-shell :is(.bottom-nav, #chat-form.composer)::after {
+  content: ""; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 3px var(--clear-panel-rim); opacity: .31;
+}
+:root[data-palette] .app-shell .bottom-nav {
+  isolation: isolate;
+  gap: 0; grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.bottom-nav:has(.tab.active:nth-child(2)) { --glass-tab: 1; }
+.bottom-nav:has(.tab.active:nth-child(3)) { --glass-tab: 2; }
+.bottom-nav:has(.tab.active:nth-child(4)) { --glass-tab: 3; }
+.bottom-nav:has(.tab.active:nth-child(5)) { --glass-tab: 4; }
+:root[data-palette] .app-shell .bottom-nav::before {
+  content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 5);
+  border-radius: 999px; pointer-events: none; z-index: -1;
+  background: color-mix(in srgb, var(--control) 83%, transparent);
+  box-shadow: inset 0 1px 2px var(--clear-panel-rim);
+  transform: translateX(calc(var(--glass-tab, 0) * 100%));
+  transition: transform 230ms cubic-bezier(.22,.82,.22,1);
+}
+:root[data-palette] .app-shell .bottom-nav .tab { border-radius: 999px; }
+:root[data-palette] .app-shell .bottom-nav .tab.active { color: var(--ink); background: transparent; }
+:root[data-palette] .app-shell .bottom-nav .tab.active > span { color: var(--terracotta); background: transparent; }
+:root[data-palette] .app-shell :is(.bottom-nav .tab, .chat-toolbar .icon-button, #chat-form button):not(:disabled):active {
+  transform: scale(.94); opacity: .86;
+}
+
+/* iMessage-like conversation rhythm without changing LUMI's palette or data. */
+#chat.active { gap: 8px; }
+.chat-toolbar .chat-toolbar-persona > img { background: transparent; }
+.chat-toolbar .chat-toolbar-persona > img { border-radius: 50%; }
+#chat .messages { gap: 10px; padding: 10px 6px 12px; }
+#chat .chat-day {
+  justify-self: center; margin: 3px 0 2px; color: var(--quiet);
+  font: 610 12px/1.35 system-ui, sans-serif;
+}
+#chat .message { position: relative; padding: 9px 13px; font-size: 16px; line-height: 1.48; }
+:root[data-palette] #chat .message.system, :root[data-palette] #chat .message.user {
+  border: 0; box-shadow: none; border-radius: 20px; width: fit-content;
+}
+:root[data-palette] #chat .message.system {
+  --bubble: var(--tile); background: var(--bubble); color: var(--ink);
+  max-inline-size: 100%; border-end-start-radius: 6px;
+}
+:root[data-palette] #chat .message.user {
+  --bubble: color-mix(in srgb, var(--sage) 86%, var(--action));
+  background: var(--bubble); color: var(--sage-ink);
+  max-inline-size: 84%; border-end-end-radius: 6px;
+}
+#chat .reply-turn { max-inline-size: 92%; }
+#chat .message.system::before { content: none; }
+#chat .message:is(.user,.system):not(.waiting-turn)::after {
+  content: ""; position: absolute; bottom: 0; inline-size: 10px; block-size: 12px;
+  background: var(--bubble); pointer-events: none;
+  clip-path: path("M 7 0 Q 7 8 0 12 Q 7 12 10 8 L 10 0 Z");
+}
+#chat .message.system::after { left: -6px; }
+#chat .message.user::after { right: -6px; transform: scaleX(-1); }
+#chat .message.waiting-turn { color: var(--quiet); font-size: 14px; }
+#chat .reply-tools { gap: 1px; margin-block-start: 0; margin-inline-start: -4px; }
+#chat button.reply-tool svg { inline-size: 17px; block-size: 17px; }
+:root[data-palette] #chat-form.composer {
+  border-radius: 28px; padding: 4px; column-gap: 1px;
+}
+:root[data-palette] #chat-form.composer:has(#photo-preview:not([hidden])) { border-radius: 23px; }
+:root[data-palette] #chat-form.composer:focus-within { border-color: var(--action); }
+:root[data-palette] .app-shell #chat-form :is(#attach-photo,#voice) {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+:root[data-palette] .app-shell #chat-form .send {
+  background: var(--action); color: var(--action-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-palette] .app-shell .bottom-nav::before { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root[data-palette] .app-shell { --clear-chat-wash: 0%; }
+  :root[data-palette] .app-shell :is(.bottom-nav, #chat-form.composer, .topbar.chat-toolbar),
+  :root[data-palette] #menu.history-drawer .history-drawer-tools .history-glass {
+    background: var(--tile); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  :root[data-palette] .app-shell .bottom-nav .tab.active { outline: 2px solid Highlight; outline-offset: -2px; }
+}
