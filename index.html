@@ -32,7 +32,7 @@
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
   <link rel="stylesheet" href="transport.css?v=3">
   <link rel="stylesheet" href="clear-glass-chat.css?v=1">
-  <link rel="stylesheet" href="zero.css?v=2"><link rel="stylesheet" href="zero-exact-host.css?v=telegram-fit-1">
+  <link rel="stylesheet" href="zero.css?v=2"><link rel="stylesheet" href="zero-exact-host.css?v=telegram-fit-1"><link rel="stylesheet" href="zero-settings.css?v=1">
 </head>
 <body><iframe id="zero-exact-frame" title="LUMI Zero" hidden></iframe><button type="button" id="zero-exact-return" hidden>Вернуться в LUMI Zero</button><div class="app-shell">
   <header class="topbar chat-toolbar" aria-label="Управление чатом" hidden>
@@ -138,7 +138,10 @@
       </div>
     </section>
     <section class="view" id="settings">
-      <div class="account-heading"><p class="editorial-kicker">Сделайте по-своему</p><h2>Настройки</h2></div>
+      <div class="account-heading zero-settings-header">
+        <button id="zero-settings-back" type="button" aria-label="Назад из настроек"><span aria-hidden="true">‹</span></button>
+        <div><small>Твоё пространство</small><h2>Настройки</h2></div>
+      </div>
       <div class="panel-stack">
         <section class="account-section" aria-labelledby="appearance-heading">
           <h3 class="account-section-label" id="appearance-heading">Оформление</h3>
@@ -148,32 +151,6 @@
                 <label><input type="radio" name="theme" value="light"><span>Светлая</span></label>
                 <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
                 <label><input type="radio" name="theme" value="auto"><span>Авто</span></label>
-              </div>
-            </fieldset>
-            <fieldset class="setting-control palette-control">
-              <legend>Цветовая палитра</legend>
-              <p>Палитра сохраняется при смене режима.</p>
-              <div id="palette-options" class="palette-options">
-                <label class="palette-option" data-palette-preview="lava">
-                  <input type="radio" name="palette" value="lava" checked>
-                  <span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                  <span class="palette-name">Лава</span>
-                </label>
-                <label class="palette-option" data-palette-preview="deep-forest">
-                  <input type="radio" name="palette" value="deep-forest">
-                  <span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                  <span class="palette-name">Глубокий лес</span>
-                </label>
-                <label class="palette-option" data-palette-preview="ink-midnight">
-                  <input type="radio" name="palette" value="ink-midnight">
-                  <span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                  <span class="palette-name">Чернильная полночь</span>
-                </label>
-                <label class="palette-option" data-palette-preview="retro-terminal">
-                  <input type="radio" name="palette" value="retro-terminal">
-                  <span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                  <span class="palette-name">Ретро-терминал</span>
-                </label>
               </div>
             </fieldset>
           </div>
@@ -203,6 +180,14 @@
           <div class="account-card privacy-card">
             <button type="button" data-open="history"><span><strong>История разговоров</strong><small>Управление и очистка</small></span><span data-icon="forward"></span></button>
             <button type="button" id="open-device-data" aria-controls="data-settings"><span><strong>Данные и разрешения</strong></span><span data-icon="forward"></span></button>
+          </div>
+        </section>
+        <section class="account-section" aria-labelledby="zero-news-settings-heading">
+          <h3 class="account-section-label" id="zero-news-settings-heading">Лента</h3>
+          <div class="account-card privacy-card">
+            <button type="button" data-zero-news-settings="interests"><span><strong>Мои интересы</strong></span><span data-icon="forward"></span></button>
+            <button type="button" data-zero-news-settings="sources"><span><strong>Источники новостей</strong></span><span data-icon="forward"></span></button>
+            <button type="button" data-zero-news-settings="tracking"><span><strong>Отслеживаемые темы</strong></span><span data-icon="forward"></span></button>
           </div>
         </section>
         <h3 class="account-section-label">Дополнительно</h3>
@@ -465,4 +450,4 @@
       </div>
     </footer>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=zero-telegram-fit-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=zero-settings-1"></script></body></html>

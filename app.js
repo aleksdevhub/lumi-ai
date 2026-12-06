@@ -35,7 +35,6 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   const storage = { read(k, fallback=[]) { try { return JSON.parse(localStorage.getItem('lumi:'+k)) ?? fallback; } catch { return fallback; } }, write(k,v) { localStorage.setItem('lumi:'+k,JSON.stringify(v)); } };
   const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const themeOptions = $('#theme-options');
-  const paletteOptions = $('#palette-options');
   const themeModes = ['light', 'dark', 'auto'];
   const palettes = ['lava', 'deep-forest', 'ink-midnight', 'retro-terminal'];
   const themeRoot = document.documentElement;
@@ -49,7 +48,6 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     themeRoot.dataset.theme = isLight ? 'light' : 'dark';
     themeRoot.dataset.palette = palette;
     themeOptions.querySelector('[value="' + themeMode + '"]').checked = true;
-    paletteOptions.querySelector('[value="' + palette + '"]').checked = true;
     setIcon($('#quick-theme span'), isLight ? 'moon' : 'sun');
     const background = getComputedStyle(themeRoot).getPropertyValue('--paper').trim();
     $('meta[name="theme-color"]').content = background;
@@ -65,16 +63,9 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     try { localStorage.setItem('lumi:theme', themeMode); }
     catch { toast('Не удалось сохранить тему на устройстве'); }
   }
-  function setPalette(nextPalette) {
-    palette = validPalette(nextPalette);
-    applyTheme();
-    try { localStorage.setItem('lumi:palette', palette); }
-    catch { toast('Не удалось сохранить палитру на устройстве'); }
-  }
   applyTheme();
   systemTheme.addEventListener('change', () => { if (themeMode === 'auto') applyTheme(); });
   themeOptions.addEventListener('change', event => setTheme(event.target.value));
-  paletteOptions.addEventListener('change', event => setPalette(event.target.value));
   $('#quick-theme').onclick = () => setTheme(themeRoot.dataset.theme === 'light' ? 'dark' : 'light');
   const modelLabels = {'lumi-1': 'Lumi 1.0', 'lumi-flash': 'Lumi 1.1 Flash', 'lumi-nova': 'Lumi 1.2 Nova'};
   let selectedModel = storage.read('selectedModelV2', 'lumi-nova');
@@ -2386,6 +2377,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     else if (modelPicker.open) modelPicker.close();
     else if (menu.open) menu.close();
     else if (!$('#zero-exact-frame').hidden) zeroEvent('lumi-zero-back');
+    else if (current==='settings' && settingsFromZero) returnFromSettings();
     else goBack();
   });
   const intro = $('#onboarding');
@@ -2415,12 +2407,24 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   // the host for authenticated requests, persistence and advanced tools.
   const zeroFrame = $('#zero-exact-frame');
   const zeroBack = $('#zero-exact-return');
+  let settingsFromZero=false;
+  function returnFromSettings() {
+    if(settingsFromZero){showZero();return;}
+    goBack();
+  }
+  $('#zero-settings-back').onclick=returnFromSettings;
+  $$('[data-zero-news-settings]').forEach(button=>button.onclick=()=>{
+    showZero();
+    zeroFrame.contentWindow?.dispatchEvent(new CustomEvent('lumi-zero-news-settings',{detail:button.dataset.zeroNewsSettings}));
+  });
   function updateZeroViewport() {
     const {embedded,top,bottom}=zeroViewport(tg);
     const visible=embedded && !zeroFrame.hidden;
     document.body.classList.toggle('zero-telegram-open',visible);
     zeroFrame.style.setProperty('--zero-top', top+'px');
     zeroFrame.style.setProperty('--zero-bottom', bottom+'px');
+    document.body.style.setProperty('--zero-settings-top', top+'px');
+    document.body.style.setProperty('--zero-settings-bottom', bottom+'px');
     if(visible) {
       const color=themeRoot.dataset.theme==='dark'?'#000000':'#f2f2f2';
       document.body.style.setProperty('--zero-surface',color);
@@ -2436,7 +2440,8 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   }
   function showZero() {
     zeroBack.hidden = true;
-    if (!zeroFrame.hasAttribute('src')) zeroFrame.src = './zero-exact.html?v=telegram-fit-1';
+    settingsFromZero=false;
+    if (!zeroFrame.hasAttribute('src')) zeroFrame.src = './zero-exact.html?v=settings-1';
     zeroFrame.hidden = false;
     updateZeroViewport();
     tg?.BackButton?.hide();
@@ -2448,7 +2453,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     updateZeroViewport();
     applyTheme();
     zeroBack.hidden = false;
+    settingsFromZero=section==='settings';
     show(section);
+    if(settingsFromZero) {
+      document.querySelector('main').scrollTop=0;
+      tg?.BackButton?.show();
+    }
     if(section==='chat') renderChat();
   }
   zeroBack.onclick = showZero;

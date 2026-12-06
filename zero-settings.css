@@ -1,0 +1,83 @@
+/* One settings surface; all controls are the existing Mini App controls. */
+:root[data-palette] #settings {
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding: 8px 0 28px;
+  color: var(--ink);
+  font-family: Inter,system-ui,-apple-system,sans-serif;
+}
+#settings .zero-settings-header {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding: 8px 0 18px;
+  margin: 0;
+}
+#settings .zero-settings-header h2 {
+  margin:0;
+  color:var(--ink);
+  font-size:30px;
+  font-weight:650;
+  letter-spacing:-1px;
+  line-height:1.2;
+}
+#settings .zero-settings-header small {color:var(--quiet); font-size:12px}
+#zero-settings-back {
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  border-radius:50%;
+  border:1px solid var(--line);
+  padding:0;
+  background:var(--tile);
+  color:var(--ink);
+  box-shadow:none;
+  font-size:30px;
+  line-height:1;
+}
+#settings .account-card,
+:root[data-palette] #settings :is(.settings-appearance,details.panel) {
+  border:1px solid var(--line);
+  border-radius:23px;
+  box-shadow:none;
+  background:var(--tile);
+  color:var(--ink);
+  backdrop-filter:none;
+}
+#settings .account-section-label {
+  margin:0 4px 8px;
+  color:var(--quiet);
+  font-size:12px;
+  font-weight:650;
+  letter-spacing:.03em;
+}
+#settings .setting-segments {
+  border:1px solid var(--line);
+  border-radius:15px;
+  background:var(--paper);
+  gap:3px;
+  padding:3px;
+}
+#settings .setting-segments span {min-height:44px;font-size:clamp(10px,2.9vw,13px)}
+#settings .setting-segments input:checked + span {
+  color:#000;
+  background:#ccff00;
+  box-shadow:none;
+}
+#settings :is(input[type=checkbox], input[role=switch]) {accent-color:#9ec600}
+#settings :is(.account-card, .settings-appearance) button {box-shadow:none}
+#settings button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#settings #save-prefs {
+  background:#ccff00;
+  color:#000;
+  border-radius:15px;
+}
+body:has(#settings.active) #zero-exact-return,
+body:has(#settings.active) .app-shell .dock {display:none!important}
+:root[data-palette] body:has(#settings.active) .app-shell main {padding-inline:18px}
+.telegram-fullscreen .app-shell:has(#settings.active) {
+  padding-top:max(var(--lumi-safe-top, 0px),var(--zero-settings-top, 0px));
+  padding-bottom:max(var(--lumi-safe-bottom, 0px),var(--zero-settings-bottom, 0px));
+}

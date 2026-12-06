@@ -46,3 +46,15 @@ test('Telegram fullscreen keeps Zero below native controls and above the iPhone 
   assert.deepEqual(zeroViewport({initData:'fixture',platform:'ios',isFullscreen:false}),
     {embedded:true,top:0,bottom:0});
 });
+
+test('all Zero settings entry points use the live settings and no palette picker exists',()=>{
+  const shell=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(shell, /id="zero-settings-back"/u);
+  for(const id of ['theme-options','tone-options','length-options','data-settings','reply-settings','pc-settings','daily-summary','model-picker']){
+    assert.ok(shell.includes('id="'+id+'"'),id);
+  }
+  assert.doesNotMatch(shell,/id="palette-options"|name="palette"/u);
+  assert.equal((html.match(/B\('legacy','settings',I\('settings'\)/gu)||[]).length,3);
+  assert.match(html,/B\(k==='settings'\?'legacy':'sheet'/u);
+  assert.doesNotMatch(html,/B\('sheet','settings'/u);
+});
