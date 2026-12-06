@@ -32,7 +32,7 @@
 <link rel="apple-touch-icon" href="assets/fonarik-air.png">
   <link rel="stylesheet" href="transport.css?v=3">
   <link rel="stylesheet" href="clear-glass-chat.css?v=1">
-  <link rel="stylesheet" href="zero.css?v=1">
+  <link rel="stylesheet" href="zero.css?v=2">
 </head>
 <body><div class="app-shell">
   <header class="topbar chat-toolbar" aria-label="Управление чатом" hidden>
@@ -57,22 +57,17 @@
   </header>
   <main>
     <section class="view active" id="home" aria-labelledby="home-title">
-      <div class="editorial-hero">
-        <div class="mascot-medallion"><img src="assets/lumi-mascot.svg" alt="Маскот LUMI"></div>
-        <p class="editorial-kicker" id="home-salutation"></p>
-        <h1 id="home-title">Привет, я Lumi</h1><p class="hero-question">Чем займёмся?</p>
-      </div>
-      <button type="button" class="weather-strip" data-open="weather"><span data-icon="weather"></span><strong id="home-weather-place">Погода</strong><span id="home-weather-status">Прогноз рядом</span><span class="forward-icon" data-icon="forward"></span></button>
+      <div class="zero-greeting"><small>Твоё личное пространство</small><p id="home-salutation" hidden></p><h1 id="home-title">Привет, я Lumi</h1><p>Что сегодня будем делать?</p></div><div class="editorial-hero zero-hero"><div><small>LUMI AI</small><h2>Всегда рядом</h2></div><div class="zero-orb"><span data-icon="spark"></span></div><p>Задавай вопросы, планируй день и находи новое.</p><button type="button" data-open="chat" class="zero-primary">Начать разговор →</button></div><button type="button" class="weather-strip" data-open="weather"><span data-icon="weather"></span><strong id="home-weather-place">Погода</strong><span id="home-weather-status">Прогноз рядом</span><span class="forward-icon" data-icon="forward"></span></button>
       <section class="quick-access" aria-labelledby="quick-title">
-        <div class="editorial-section-head"><h2 id="quick-title">Быстрый доступ</h2><span id="home-date"></span></div>
+        <div class="editorial-section-head"><h2 id="quick-title" hidden>Быстрый доступ</h2><span id="home-date"></span></div>
         <div class="quick-grid">
-          <button type="button" class="quick-card quick-news" data-open="news"><span class="news-badge" id="home-news-count" hidden></span><span class="quick-icon" data-icon="news"></span><span class="quick-copy"><strong>Новости</strong><small>Главное за сегодня</small></span><span class="forward-icon" data-icon="forward"></span></button>
+          <button type="button" class="quick-card quick-news" data-open="news"><span class="news-badge" id="home-news-count" hidden></span><span class="quick-icon" data-icon="news"></span><span class="quick-copy"><strong>Новости</strong><small>Личная подборка</small></span><span class="forward-icon" data-icon="forward"></span></button>
           <button type="button" class="quick-card quick-maps" data-open="maps"><span class="quick-icon" data-icon="map"></span><span class="quick-copy"><strong>Карты</strong><small>Куда отправимся?</small></span><span class="forward-icon" data-icon="forward"></span></button>
-          <button type="button" class="quick-card quick-weather" data-open="weather"><span class="quick-icon" data-icon="sun"></span><span class="quick-copy"><strong id="home-temperature">—°</strong><small id="home-feels">Узнать погоду</small></span></button>
+          <button type="button" class="quick-card quick-weather" data-open="weather"><span class="quick-icon" data-icon="sun"></span><span class="quick-copy"><strong>Погода <span id="home-temperature">—°</span></strong><small id="home-feels">Прогноз на день</small></span></button>
         </div>
       </section>
       <button type="button" class="weather-strip transport-home" data-open="transport"><span data-icon="bus"></span><strong>Транспорт</strong><span>Расписание</span><span class="forward-icon" data-icon="forward"></span></button>
-      <section class="home-prompts" aria-labelledby="prompt-title"><h2 id="prompt-title">Может, спросить?</h2><div class="home-prompt-list">
+      <section class="zero-day"><div class="zero-row"><h3>Мой день</h3><span id="zero-task-count"></span></div><div id="zero-task-list"></div><button type="button" data-open="day">Все задачи →</button></section><section class="home-prompts" aria-labelledby="prompt-title"><h2 id="prompt-title">Может, спросить?</h2><div class="home-prompt-list">
         <button type="button" data-home-prompt="Предложи идеи для ужина">Идеи для ужина</button><button type="button" data-home-prompt="Помоги составить план на день">Составить план</button><button type="button" data-home-prompt="Помоги улучшить текст: ">Улучшить текст</button>
       </div></section>
     </section>
@@ -80,8 +75,8 @@
       <div id="chat-scroll">
         <div id="welcome">
           <div class="chat-greeting">
-            <img class="chat-editorial-mascot" src="assets/lumi-mascot.svg" alt="" width="50" height="50">
-            <div><p class="editorial-kicker">Новый диалог</p><h1>С чего начнём?</h1><p>Напиши вопрос или выбери идею ниже.</p></div>
+            <div class="zero-orb"><span data-icon="spark"></span></div>
+            <div><h1>Спроси LUMI</h1><p>Чем могу помочь?</p></div>
           </div>
           <div class="suggestions" aria-label="Идеи для первого сообщения">
             <button type="button" data-prompt="Помоги составить план на день. "><span data-icon="calendar"></span>Спланировать день</button>
@@ -366,11 +361,11 @@
     </section>
     <section class="view subview" id="history"><button class="back" data-back>← <span>Сервисы</span></button><div class="view-head"><h2>Недавние чаты</h2><button class="new-chat" data-new-chat>＋ Новый чат</button></div><div id="history-list" class="entries"></div><button id="clear-history" class="text-button">Очистить чаты на устройстве</button></section>
     <section class="view" id="news" aria-labelledby="news-title">
-      <div class="digest-heading"><p class="editorial-kicker">Ваш дайджест</p><div class="digest-title-row"><h1 id="news-title">Главное.<br><em>Без лишнего.</em></h1><span id="digest-date"></span></div></div>
+      <div class="digest-heading"><div class="digest-title-row"><h1 id="news-title">Новости</h1><span id="digest-date"></span></div></div>
       <div class="digest-filters" aria-label="Категории новостей">
-        <button type="button" data-category="all" aria-pressed="true">Все</button><button type="button" data-category="for-you" aria-pressed="false">Для вас</button><button type="button" data-category="saved" aria-pressed="false">Сохранённое</button><button type="button" data-category="world" aria-pressed="false">Мир</button><button type="button" data-category="technology" aria-pressed="false">Технологии</button><button type="button" data-category="sport" aria-pressed="false">Спорт</button><button type="button" data-category="culture" aria-pressed="false">Культура</button>
+        <button type="button" data-category="for-you" aria-pressed="true">Для вас</button><button type="button" data-category="all" aria-pressed="false">Все</button><button type="button" data-category="saved" aria-pressed="false">Сохранённое</button><button type="button" data-category="world" aria-pressed="false">Мир</button><button type="button" data-category="technology" aria-pressed="false">Технологии</button><button type="button" data-category="sport" aria-pressed="false">Спорт</button><button type="button" data-category="culture" aria-pressed="false">Культура</button>
       </div>
-      <section id="news-personal" class="news-personal" aria-labelledby="news-personal-title" hidden>
+      <div class="zero-brief" id="zero-brief"><small>✳ ПЕРСОНАЛЬНАЯ СВОДКА</small><h2>Главное за день</h2><p>Самые интересные события по твоим темам.</p><button type="button" id="zero-digest">Читать дайджест →</button></div><section id="news-personal" class="news-personal" aria-labelledby="news-personal-title" hidden>
         <div class="news-personal-head">
           <div><h2 id="news-personal-title">Личная лента</h2><p id="news-personal-info"></p></div>
           <button type="button" id="news-sources-edit" class="digest-action" aria-controls="news-sources-editor" aria-expanded="false" hidden>Добавить каналы</button>
@@ -447,20 +442,20 @@
     </form>
   </dialog>
   <dialog id="menu" class="history-drawer" aria-labelledby="history-drawer-title">
-    <header class="history-drawer-top"><h2 id="history-drawer-title" class="history-sr-only">История чатов</h2><button type="button" id="close-menu" class="icon-button" aria-label="Закрыть историю" title="Закрыть историю" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button></header>
-    <nav class="history-drawer-nav" aria-label="Навигация LUMI">
+    <header class="history-drawer-top"><div><small>Твоё пространство</small><h2 id="history-drawer-title">История</h2></div><button type="button" id="close-menu" class="icon-button" aria-label="Закрыть историю" title="Закрыть историю" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button></header>
+    <button type="button" class="zero-drawer-new" data-new-chat>＋ Новый чат</button><nav class="history-drawer-nav" aria-label="Навигация LUMI">
       <button type="button" class="history-nav-row" data-open="home"><span class="history-nav-icon" data-icon="home" aria-hidden="true"></span><span>Главная</span></button>
       <button type="button" class="history-nav-row" data-open="chat"><span class="history-nav-icon" data-icon="chat" aria-hidden="true"></span><span>Луми</span></button>
       <details id="history-drawer-more">
         <summary class="history-nav-row"><span class="history-nav-icon" data-icon="grid" aria-hidden="true"></span><span>Больше</span></summary>
         <div class="history-more">
-          <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span id="sidebar-profile-name">Твой профиль</span></button>
+          <button type="button" class="sidebar-profile" data-open="profile"><span class="sidebar-avatar" id="sidebar-profile-initial" aria-hidden="true">L</span><span><span id="sidebar-profile-name">Твой профиль</span><small>Личный аккаунт</small></span></button>
           <button type="button" class="history-more-link" data-open="history">Вся история <span aria-hidden="true">›</span></button>
         </div>
       </details>
     </nav>
     <div id="history-search-bar" class="menu-search" hidden><span data-icon="search" aria-hidden="true"></span><input id="recent-search" type="search" autocomplete="off" placeholder="Поиск по чатам" aria-label="Поиск по истории чатов"><button type="button" id="clear-recent-search" aria-label="Очистить поиск" hidden>×</button></div>
-    <h3 class="recent-heading" id="history-recent-title">Чаты</h3>
+    <h3 class="recent-heading" id="history-recent-title" hidden>Чаты</h3>
     <div id="recent-chats" aria-labelledby="history-recent-title" aria-live="polite"></div>
     <footer class="history-drawer-tools" aria-label="Действия с чатами">
       <button type="button" class="new-chat history-glass" data-new-chat><span class="history-new-symbol" aria-hidden="true">＋</span><span class="history-new-label">Новый чат</span></button>
@@ -470,4 +465,4 @@
       </div>
     </footer>
   </dialog>
-</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=chat-connection-1"></script></body></html>
+</div><div class="toast" id="toast" role="status"></div><script src="api-config.js?v=voice-v1"></script><script type="module" src="app.js?v=zero-2"></script></body></html>
