@@ -104,7 +104,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const rows = dialogIds().map(id => {
       const ms = dialogMessages(id);
       const first = ms.find(m => m.role === 'user');
-      const title = first?.text || 'Фото';
+      const title = storage.read('dialogTitles', {})[id] || first?.text || 'Фото';
       const matches = !query || title.toLocaleLowerCase('ru-RU').includes(query) || ms.some(message => String(message.text || '').toLocaleLowerCase('ru-RU').includes(query));
       return {id, title, at: ms.at(-1)?.at || 0, matches};
     }).filter(item => item.matches).sort((a,b) => b.at - a.at);
@@ -142,7 +142,10 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       remove.onclick = () => deleteDialog(item.id);
       const row = document.createElement('div');
       row.className = 'dialog-row';
-      row.append(b, remove);
+      const rename = document.createElement('button');
+      rename.type='button'; rename.className='zero-rename'; rename.textContent='⋯'; rename.title='Переименовать чат'; rename.setAttribute('aria-label','Переименовать чат');
+      rename.onclick=()=>{ const value=prompt('Название чата',item.title); if(value?.trim()){const titles=storage.read('dialogTitles',{}); titles[item.id]=value.trim().slice(0,100); storage.write('dialogTitles',titles); recentList(container,limit);}};
+      row.append(b, rename, remove);
       container.append(row);
     }
     if (!rows.length) {
@@ -315,6 +318,8 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     this.setAttribute('aria-expanded', 'true');
     resetDrawerSearch();
     drawerMore.open = false;
+    drawerSearch.hidden = false;
+    drawerSearchToggle.setAttribute('aria-expanded','true');
     const list = $('#recent-chats');
     recentList(list, 12);
     list.scrollTop = 0;
@@ -1593,7 +1598,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   $('#voice-read').addEventListener('click', () => voicePanel.close());
   voiceStart.addEventListener('click', () => toggleRecording(voiceSession));
   voiceSend.addEventListener('click', () => { if (capture) submitCapture(capture); });
-  function renderTasks(){const tasks=storage.read('tasks');const list=$('#tasks-list');list.innerHTML='';$('#day-count').textContent=tasks.length?`Выполнено: ${tasks.filter(t=>t.done).length} из ${tasks.length}`:'Нет дел';if(!tasks.length){list.innerHTML='<div class="empty">Планов пока нет. Добавь то, о чём хочется помнить.</div>';return;}tasks.forEach(t=>{const row=document.createElement('div');row.className='entry task-entry'+(t.done?' done':'');row.innerHTML=`<button class="check" aria-label="Отметить план">${t.done?'✓':''}</button><span></span><button class="remove" aria-label="Удалить">×</button>`;row.querySelector('span').textContent=t.text;row.querySelector('.check').onclick=()=>{t.done=!t.done;storage.write('tasks',tasks);renderTasks()};row.querySelector('.remove').onclick=()=>{storage.write('tasks',tasks.filter(x=>x.id!==t.id));renderTasks()};list.append(row);});}
+  function renderTasks(){const tasks=storage.read('tasks'); const preview=$('#zero-task-list'); if(preview){preview.replaceChildren(); $('#zero-task-count').textContent=tasks.filter(t=>t.done).length+' из '+tasks.length; if(!tasks.length){const empty=document.createElement('p');empty.className='zero-task-empty';empty.textContent='Пока нет задач';preview.append(empty);} tasks.slice(0,3).forEach(t=>{const row=document.createElement('div');row.className='zero-task';const label=document.createElement('span');label.textContent=t.text;if(t.done)label.style.textDecoration='line-through';const check=document.createElement('button');check.type='button';check.textContent=t.done?'✓':'○';check.setAttribute('aria-label','Отметить задачу');check.onclick=()=>{t.done=!t.done;storage.write('tasks',tasks);renderTasks()};row.append(label,check);preview.append(row);});}const list=$('#tasks-list');list.innerHTML='';$('#day-count').textContent=tasks.length?`Выполнено: ${tasks.filter(t=>t.done).length} из ${tasks.length}`:'Нет дел';if(!tasks.length){list.innerHTML='<div class="empty">Планов пока нет. Добавь то, о чём хочется помнить.</div>';return;}tasks.forEach(t=>{const row=document.createElement('div');row.className='entry task-entry'+(t.done?' done':'');row.innerHTML=`<button class="check" aria-label="Отметить план">${t.done?'✓':''}</button><span></span><button class="remove" aria-label="Удалить">×</button>`;row.querySelector('span').textContent=t.text;row.querySelector('.check').onclick=()=>{t.done=!t.done;storage.write('tasks',tasks);renderTasks()};row.querySelector('.remove').onclick=()=>{storage.write('tasks',tasks.filter(x=>x.id!==t.id));renderTasks()};list.append(row);});}
   $('#task-form').addEventListener('submit',e=>{e.preventDefault();const input=$('#task-input'),text=input.value.trim();if(!text)return;const tasks=storage.read('tasks');tasks.unshift({id:Date.now(),text,done:false});storage.write('tasks',tasks);input.value='';renderTasks()});renderTasks();
   function renderNotes(){const notes=storage.read('notes');const list=$('#notes-list');list.innerHTML='';if(!notes.length){list.innerHTML='<div class="empty">Здесь появятся сохранённые заметки.</div>';return;}notes.forEach(n=>{const row=document.createElement('div');row.className='entry';row.innerHTML='<span></span><button aria-label="Удалить заметку">×</button>';row.querySelector('span').textContent=n.text;const small=document.createElement('small');small.textContent=new Date(n.at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});row.querySelector('span').append(small);row.querySelector('button').onclick=()=>{storage.write('notes',notes.filter(x=>x.id!==n.id));renderNotes()};list.append(row);});}
   $('#note-form').addEventListener('submit',e=>{e.preventDefault();const input=$('#note-input'),text=input.value.trim();if(!text)return;const notes=storage.read('notes');notes.unshift({id:Date.now(),text,at:Date.now()});storage.write('notes',notes);input.value='';renderNotes();toast('Заметка сохранена')});renderNotes();
@@ -1798,11 +1803,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       $('#weather-place').textContent = 'Прогноз временно недоступен';
     } finally { locateButton.disabled = false; }
   });
+  $('#zero-digest').addEventListener('click',()=>{ $('#news-list').scrollIntoView({behavior:'smooth',block:'start'}); });
   const newsTopics = {world: 'Мир', technology: 'Технологии', sport: 'Спорт', culture: 'Культура'};
   const newsCache = new Map(), newsRequests = new Map();
   const relativeTime = new Intl.RelativeTimeFormat('ru', {numeric: 'auto'});
   const newsList = $('#news-list');
-  let newsCategory = 'all', newsRender = 0;
+  let newsCategory = 'for-you', newsRender = 0;
   const newsMarks = createNewsMarks({id: tg?.initData ? telegramId : null,
     cloud: tg?.isVersionAtLeast?.('6.9') === false ? null : tg?.CloudStorage, storage: localStorage});
   let marksState = newsMarks?.cached(), marksLoad, marksLoaded = false;
@@ -2121,6 +2127,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const busy = Boolean(pendingNewsMarks.get(url)?.has(kind));
     button.setAttribute('aria-pressed',String(active));
     button.toggleAttribute('data-saving',busy);
+    if(kind==='like'){let count=button.querySelector('.zero-like-count');if(!count){count=document.createElement('span');count.className='zero-like-count';button.append(count);}count.textContent=active?'1':'0';count.title='Твоя реакция';}
     button.title = kind === 'like' ? (active ? 'Убрать лайк' : 'Поставить лайк') :
       (active ? 'Убрать из сохранённых' : 'Сохранить новость');
   }
@@ -2258,7 +2265,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     action.type = 'button';
     action.onclick = () => discussNews(item);
     const actions = newsNode('div','digest-card-actions');
-    actions.append(action);
+    action.classList.add('zero-discuss');
     const url = newsMarkUrl(item.url);
     if (url) {
       card.dataset.newsStory = url;
@@ -2266,7 +2273,9 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       marks.append(newsMarkButton('like',item,url), newsMarkButton('save',item,url));
       actions.append(marks);
     }
+    actions.append(action);
     copy.append(meta,title);
+    if(typeof item.summary==='string' && item.summary.trim())copy.append(newsNode('p','zero-news-summary',item.summary));
     body.append(art,copy);
     card.append(body,actions);
     return card;
@@ -2276,6 +2285,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     const isCurrent = () => !quiet && render === newsRender && newsCategory === category;
     if (!quiet) {
       personalNews.hidden = category !== 'for-you';
+      $('#zero-brief').hidden = category !== 'for-you';
       if (personalNews.hidden) {
         showSourceEditor(false);
         setSourceStatus();
