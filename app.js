@@ -1203,6 +1203,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         resizeInput();
       }
       if (activeVoice(session)) voiceState('ready', row.textContent);
+      return {error:row.textContent};
     } finally {
       pending.delete(target);
       syncComposer();
@@ -1696,12 +1697,12 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   pcControls();
   scheduleSync();
   function renderHistory(){ recentList($('#history-list'), Infinity); }
-  function deleteDialog(id) {
+  function deleteDialog(id, confirmed = false) {
     if (pending.has(id) || (id === dialogId && (preparingPhoto || capture))) {
       toast('Сначала дождись завершения текущего действия');
       return;
     }
-    if (!confirm('Удалить этот чат с устройства? Копия в SQL Server, если она есть, сохранится.')) return;
+    if (!confirmed && !confirm('Удалить этот чат с устройства? Копия в SQL Server, если она есть, сохранится.')) return;
     try {
       storage.write('removedDialogs', [...removedDialogs, id]);
     } catch {
@@ -1771,7 +1772,8 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     openMaps(tile.href);
   });
   const locateButton = $('#locate');
-  locateButton.addEventListener('click', async () => {
+  locateButton.addEventListener('click', locateWeather);
+  async function locateWeather() {
     locateButton.disabled = true;
     $('#weather-place').textContent = 'Определяю местоположение…';
     try {
@@ -1802,7 +1804,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     } catch {
       $('#weather-place').textContent = 'Прогноз временно недоступен';
     } finally { locateButton.disabled = false; }
-  });
+  }
   $('#zero-digest').addEventListener('click',()=>{ $('#news-list').scrollIntoView({behavior:'smooth',block:'start'}); });
   const newsTopics = {world: 'Мир', technology: 'Технологии', sport: 'Спорт', culture: 'Культура'};
   const newsCache = new Map(), newsRequests = new Map();
@@ -2382,6 +2384,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
     if (voicePanel.open) voicePanel.close();
     else if (modelPicker.open) modelPicker.close();
     else if (menu.open) menu.close();
+    else if (!$('#zero-exact-frame').hidden) zeroEvent('lumi-zero-back');
     else goBack();
   });
   const intro = $('#onboarding');
@@ -2407,4 +2410,152 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
       intro.close();
     } catch { toast('Не удалось сохранить профиль на устройстве'); }
   });
+  // Zero uses the original standalone layout. The existing Mini App remains
+  // the host for authenticated requests, persistence and advanced tools.
+  const zeroFrame = $('#zero-exact-frame');
+  const zeroBack = $('#zero-exact-return');
+  function zeroEvent(type) {
+    zeroFrame.contentWindow?.dispatchEvent(new Event(type));
+  }
+  function showZero() {
+    zeroBack.hidden = true;
+    if (!zeroFrame.hasAttribute('src')) zeroFrame.src = './zero-exact.html?v=original-1';
+    zeroFrame.hidden = false;
+    tg?.BackButton?.hide();
+    zeroEvent('lumi-zero-refresh');
+  }
+  function zeroNavigateLegacy(section) {
+    if (!['settings','chat','profile','daily'].includes(section)) return;
+    zeroFrame.hidden = true;
+    zeroBack.hidden = false;
+    show(section);
+    if(section==='chat') renderChat();
+  }
+  zeroBack.onclick = showZero;
+  const zeroPrefs = 'zero:prefs:' + (tg?.initData && telegramId ? telegramId : 'web');
+  let zeroSourcesChange;
+  let zeroNewsOriginal = new Map();
+  function zeroCard(item, subscribed) {
+    const id = newsMarkUrl(item.url);
+    if (!id) return null;
+    const topic = /\b(?:gta|gaming|steam|xbox|playstation)\b|\u0432\u0438\u0434\u0435\u043e\u0438\u0433\u0440|\u0438\u0433\u0440\u043e\u0432\u0430\u044f/iu;
+    const ai = /\b(?:ai|gpt|gemini|llm)\b|\u043d\u0435\u0439\u0440\u043e\u0441\u0435\u0442|\u0438\u0441\u043a\u0443\u0441\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0439 \u0438\u043d\u0442\u0435\u043b\u043b\u0435\u043a\u0442/iu;
+    const cat = topic.test(item.title) ? 'Игры' : ai.test(item.title) ? 'ИИ' :
+      item.topic === 'technology' ? 'Технологии' : newsTopics[item.topic] || 'Мир';
+    return {id, cat, title:item.title, desc:item.summary || '', img:newsImageUrl(item.imageUrl),
+      source:item.sourceName || new URL(item.url).hostname.replace(/^www\./,''), when:newsTime(item.date), subscribed};
+  }
+  function zeroMarks(items) {
+    return {
+      liked:Object.fromEntries(items.filter(item=>newsMarkActive(item.id,'like')).map(item=>[item.id,true])),
+      saved:Object.fromEntries(items.filter(item=>newsMarkActive(item.id,'save')).map(item=>[item.id,true])),
+    };
+  }
+  window.LumiZero = Object.freeze({
+    snapshot() {
+      const chats = dialogIds().map(id=>{
+        const entries=dialogMessages(id);
+        const first=entries.find(x=>x.role==='user');
+        const date=new Date(entries.at(-1)?.at || 0);
+        const yesterday=new Date(); yesterday.setDate(yesterday.getDate()-1);
+        const group=date.toDateString()===new Date().toDateString()?'Сегодня':date.toDateString()===yesterday.toDateString()?'Вчера':'Раньше';
+        return {id,group,title:storage.read('dialogTitles',{})[id]||first?.text?.slice(0,55)||'Фото',at:+date,
+          messages:entries.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({u:m.role==='user',t:m.text||'',photo:m.thumb||''}))};
+      }).sort((a,b)=>b.at-a.at);
+      return {active:dialogId,chats,dark:themeRoot.dataset.theme==='dark',
+        name:storage.read('profile',{}).name || tg?.initDataUnsafe?.user?.first_name || '',
+        tasks:storage.read('tasks').map(x=>({t:x.text,done:x.done})),notes:storage.read('notes').map(x=>x.text)};
+    },
+    legacy:zeroNavigateLegacy,
+    theme(dark) {setTheme(dark?'dark':'light');},
+    get(key,fallback) {return storage.read(zeroPrefs+':'+key,fallback);},
+    put(key,value) {storage.write(zeroPrefs+':'+key,value);},
+    task(action,arg) {
+      const entries=storage.read('tasks');
+      if(action==='add')entries.push({id:uid(),text:arg.slice(0,500),done:false});
+      if(action==='toggle'&&entries[arg])entries[arg].done=!entries[arg].done;
+      if(action==='remove'&&entries[arg])entries.splice(arg,1);
+      storage.write('tasks',entries);renderTasks();
+    },
+    note(action,arg) {
+      const entries=storage.read('notes');
+      if(action==='add')entries.unshift({id:uid(),text:arg.slice(0,4000),at:Date.now()});
+      if(action==='remove'&&entries[arg])entries.splice(arg,1);
+      storage.write('notes',entries);renderNotes();
+    },
+    open(id) {if(!id||dialogIds().includes(id))openDialog(id||uid());},
+    rename(id,title) {
+      if(!dialogIds().includes(id))return;
+      const titles=storage.read('dialogTitles',{});
+      titles[id]=title.slice(0,100);storage.write('dialogTitles',titles);
+    },
+    remove(id) {if(dialogIds().includes(id))deleteDialog(id,true);},
+    async send(text) {
+      if(!tg?.initData)throw Error('Открой LUMI в Telegram, чтобы отправить сообщение.');
+      const result=await sendMessage(text,false);
+      if(result?.error)throw Error(result.error);
+    },
+    async discuss(card,text,conversation=[]) {
+      if(!tg?.initData)throw Error('Открой LUMI в Telegram, чтобы обсудить новость.');
+      const item=zeroNewsOriginal.get(card.id);
+      if(!item)throw Error('Новость больше не найдена.');
+      const messages=conversation.slice(-8).filter(x=>typeof x.t==='string').map(x=>({role:x.u?'user':'assistant',text:x.t.slice(0,1200)}));
+      messages.push({role:'user',text:'/прочитай '+item.url+'\n'+text.slice(0,1600)});
+      const data=await requestChat(API_ENDPOINT,'/chat',{initData:tg.initData,model:selectedModel,
+        preferences:readReplyPreferences(),personality:readPersonality(),messages,
+        timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,newsContext:await readNewsContext(item.url)});
+      if(typeof data.reply!=='string'||!data.reply.trim()) throw Error('Модель не вернула ответ.');
+      return data.reply;
+    },
+    catalog:Object.entries(newsSourceCatalog).map(([id,x])=>[id,x.name]),
+    marks:zeroMarks,
+    async mark(kind,card) {
+      if(!newsMarks)throw Error('Открой LUMI в Telegram для лайков и закладок.');
+      const item=zeroNewsOriginal.get(card.id);
+      if(!item)throw Error('Новость больше не найдена.');
+      await toggleNewsMark(kind,item);
+    },
+    async source(raw,remove) {
+      if(!preferences)throw Error('Открой LUMI в Telegram, чтобы управлять каналами.');
+      const id=normalizeNewsSource(raw);
+      if(!id)throw Error('Укажи @имя или ссылку на публичный Telegram-канал.');
+      if(zeroSourcesChange)return zeroSourcesChange;
+      zeroSourcesChange=(async()=>{
+        const old=selectedSources??await preferences.load();
+        const next=remove?old.filter(x=>x!==id):[...new Set([...old,id])];
+        if(next.length>newsSourceLimit)throw Error('Доступно до '+newsSourceLimit+' каналов.');
+        await preferences.save(next);selectedSources=next;renderSourceHeader();return next;
+      })().finally(()=>{zeroSourcesChange=null;});
+      return zeroSourcesChange;
+    },
+    async news() {
+      const publicLoad=fetchNews('all');
+      let sourceError='';
+      const marksPromise=loadMarks().catch(()=>{});
+      const sourcesPromise=preferences ? preferences.load().catch(()=>{sourceError='Не удалось загрузить список твоих каналов.';return selectedSources||[];}) : Promise.resolve([]);
+      const sources=await sourcesPromise;
+      if(!sourceError)selectedSources=sources;
+      const publishers=Promise.allSettled(sources.filter(connectedNewsSource).map(fetchPublisherNews));
+      const [all, subscribed]=await Promise.all([Promise.allSettled([publicLoad]),publishers,marksPromise]);
+      const sub=mergePersonalNews(subscribed.flatMap(res=>res.status==='fulfilled'?[res.value]:[]));
+      if(subscribed.some(res=>res.status==='rejected'))sourceError='Часть каналов временно недоступна.';
+      const publicRows=all[0].status==='fulfilled'?all[0].value:[];
+      const saved=[...(marksState?.saved?.values()||[])];
+      if(!publicRows.length&&!sub.length&&!saved.length&&all[0].status==='rejected')throw all[0].reason;
+      const subIds=new Set(sub.map(it=>newsMarkUrl(it.url)));
+      const original=new Map([...saved,...publicRows,...sub].map(it=>[newsMarkUrl(it.url),it]));
+      zeroNewsOriginal=original;
+      const items=[...original.values()].map(it=>zeroCard(it,subIds.has(newsMarkUrl(it.url)))).filter(Boolean)
+        .sort((a,b)=>Date.parse(original.get(b.id).date)-Date.parse(original.get(a.id).date));
+      return {items,sources,sourceError,...zeroMarks(items)};
+    },
+    async weather() {
+      await locateWeather();
+      return {temperature:$('#temperature').textContent,place:$('#weather-place').textContent,detail:$('#weather-detail').textContent};
+    },
+    maps(query) {openMaps('https://yandex.ru/maps/?'+new URLSearchParams({text:query.slice(0,500)}));},
+  });
+  const startZero=()=>showZero();
+  if(intro.open)intro.addEventListener('close',startZero,{once:true});
+  else startZero();
 })();

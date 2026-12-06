@@ -1,0 +1,21 @@
+#zero-exact-frame:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
+}
+#zero-exact-frame:not([hidden]) ~ .app-shell { visibility: hidden; }
+#zero-exact-return:not([hidden]) {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(78px, calc(env(safe-area-inset-bottom) + 72px));
+  z-index: 19;
+  padding: 8px 13px;
+  color: #141414;
+  background: #ccff00;
+  border: 1px solid #222;
+  border-radius: 20px;
+}

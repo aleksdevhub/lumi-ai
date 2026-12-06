@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LUMI Zero</title></head><body>
+<div id="lz3"></div>
+<style>
+#lz3{max-width:390px;margin:auto;font-family:Inter,system-ui,-apple-system,sans-serif}
+#lz3 *{box-sizing:border-box}
+#lz3 .phone{--bg:#f2f2f2;--fg:#000;--card:#fff;--line:#d6d6d6;--muted:#595959;background:var(--bg);color:var(--fg);height:740px;border-radius:30px;overflow:hidden;position:relative;display:flex;flex-direction:column;border:1px solid #999}
+#lz3 .dark{--bg:#000;--fg:#f2f2f2;--card:#151515;--line:#999;--muted:#bcbcbc}
+#lz3 h1,#lz3 h2,#lz3 h3,#lz3 p,#lz3 strong,#lz3 label{color:inherit!important;opacity:1!important}
+#lz3 h1{font-size:30px;font-weight:650;letter-spacing:-1px;line-height:1.2;margin:14px 0}
+#lz3 h2{font-size:22px;font-weight:650;letter-spacing:-.5px;margin:10px 0}
+#lz3 h3{font-size:17px;font-weight:650;line-height:1.45;margin:8px 0}
+#lz3 p{font-size:14px;line-height:1.65;margin:8px 0 15px}
+#lz3 small{font-size:12px;line-height:1.5;color:var(--muted)!important}
+#lz3 button,#lz3 input{font-family:inherit;font-size:13px}
+#lz3 button{cursor:pointer;border:0;background:var(--card);color:var(--fg)!important;padding:11px 14px;border-radius:15px;font-weight:550}
+#lz3 button:active{transform:scale(.97)}
+#lz3 svg{height:21px;width:21px;flex-shrink:0;vertical-align:middle}
+#lz3 .lime{background:#ccff00!important;color:#000!important}
+#lz3 header{display:flex;justify-content:space-between;align-items:center;padding:23px 18px 12px}
+#lz3 .logo{font-family:Arial,sans-serif;font-size:29px;font-weight:850;letter-spacing:-1px;color:var(--fg)}
+#lz3 .logo span{font-size:11px;letter-spacing:1px;margin-left:6px;color:var(--muted)}
+#lz3 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#lz3 .flex{display:flex;align-items:center;gap:8px}
+#lz3 .round{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0}
+#lz3 main{flex:1;overflow:auto;scrollbar-width:none;padding:8px 18px 90px;color:var(--fg)}
+#lz3 .card,#lz3 .tile,#lz3 .article{background:var(--card);color:var(--fg)!important;border:1px solid var(--line);border-radius:23px;margin:13px 0;padding:16px}
+#lz3 .hero{background:#000;color:#f2f2f2!important;border:1px solid #999;border-radius:25px;padding:20px;margin:18px 0}
+#lz3 .hero small{color:#ccff00!important}
+#lz3 .hero p{color:#ccc!important}
+#lz3 .orb{width:76px;height:76px;border-radius:50%;background:#ccff00;color:#000;display:grid;place-items:center;flex-shrink:0}
+#lz3 .orb svg{width:43px;height:43px}
+#lz3 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lz3 .tile{margin:0;text-align:left;min-height:110px}
+#lz3 .tile strong{display:block;font-size:18px;margin:12px 0 4px}
+#lz3 .list{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:11px 0;font-size:14px}
+#lz3 .list:last-child{border:0}
+#lz3 nav{position:absolute;bottom:12px;left:13px;right:13px;height:58px;background:#090909;border:1px solid #999;border-radius:21px;display:flex;align-items:center;justify-content:space-around;padding:4px 7px;z-index:3}
+#lz3 nav button{background:transparent;color:#aaa!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:65px;height:46px;padding:4px 9px;border-radius:15px;font-size:10px}
+#lz3 nav button.lime{color:#000!important}
+#lz3 nav svg{width:20px;height:20px}
+#lz3 .tabs{display:flex;gap:7px;overflow:auto;scrollbar-width:none;margin:15px 0}
+#lz3 .tabs button{white-space:nowrap;border:1px solid var(--line);border-radius:30px}
+#lz3 .article{padding:0;overflow:hidden}
+#lz3 .cover{height:174px;background:#222;color:#ccff00;position:relative;display:grid;place-items:center;font-size:34px;font-weight:700}
+#lz3 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#lz3 .tag{position:absolute;top:11px;left:11px;background:#ccff00;color:#000;border-radius:30px;padding:7px 11px;font-size:11px}
+#lz3 .body{padding:16px}
+#lz3 .actions{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:13px}
+#lz3 .actions .reaction{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:7px;white-space:nowrap;background:transparent;padding:7px 3px;min-width:46px;font-size:13px;font-variant-numeric:tabular-nums}
+#lz3 .reaction svg{width:21px;height:21px}
+#lz3 .reaction.on{color:#e54e6b!important}
+#lz3 .actions .discuss{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:10px 12px;white-space:nowrap}
+#lz3 .discuss svg{width:16px;height:16px}
+#lz3 .brief{background:#ccff00;color:#000!important;border-color:#ccff00}
+#lz3 .brief small{color:#000!important}
+#lz3 .brief button{background:#000;color:#f2f2f2!important}
+#lz3 .overlay{position:absolute;inset:0;background:#0007;backdrop-filter:blur(6px);display:flex;align-items:flex-end;z-index:5}
+#lz3 .sheet{background:var(--bg);color:var(--fg);width:100%;max-height:88%;overflow:auto;padding:20px;border-radius:28px 28px 0 0;border:1px solid var(--line)}
+#lz3 .handle{width:34px;height:4px;background:#999;border-radius:4px;margin:0 auto 15px}
+#lz3 .sideoverlay{align-items:stretch}
+#lz3 .drawer{width:87%;height:100%;background:var(--bg);color:var(--fg);border-right:1px solid var(--line);padding:24px 17px 18px;display:flex;flex-direction:column;animation:lzslide .24s cubic-bezier(.2,.8,.2,1);box-shadow:15px 0 45px #0002}
+@keyframes lzslide{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+#lz3 .drawerhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+#lz3 .drawerhead h2{font-size:25px;margin:0}
+#lz3 .newchat{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:30px}
+#lz3 .search{position:relative;margin:15px 0 7px}
+#lz3 .search svg{position:absolute;left:12px;top:13px;width:17px;height:17px;color:var(--muted)}
+#lz3 .search input{padding-left:37px;border-radius:30px}
+#lz3 .historyarea{overflow:auto;flex:1;scrollbar-width:none}
+#lz3 .group{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;margin:22px 4px 8px}
+#lz3 .historyrow{display:flex;align-items:center;gap:5px;border:1px solid transparent;border-radius:14px;padding:2px;margin:3px 0}
+#lz3 .historyrow.selected{background:var(--card);border-color:var(--line)}
+#lz3 .historyrow.selected:before{content:'';width:3px;height:24px;background:#a5ce00;border-radius:3px}
+#lz3 .historyopen{display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left;background:transparent;padding:12px 8px;font-size:13px;line-height:1.5}
+#lz3 .historyopen span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lz3 .historyopen svg{width:18px;height:18px;color:var(--muted)}
+#lz3 .more{background:transparent;padding:6px;color:var(--muted)!important}
+#lz3 .profilefoot{border-top:1px solid var(--line);padding-top:15px;display:flex;align-items:center;gap:10px}
+#lz3 .avatar{width:36px;height:36px;border-radius:50%;background:#ccff00;color:#000;display:grid;place-items:center;font-weight:650}
+#lz3 .quick{display:block;width:100%;text-align:left;margin:8px 0;border:1px solid var(--line);line-height:1.5}
+#lz3 .bubble{padding:15px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:20px;margin:10px 0;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+#lz3 .bubble.user{background:#ccff00;color:#000;border-color:#ccff00;margin-left:32px}
+#lz3 form{display:flex;gap:8px;margin:12px 0}
+#lz3 input{width:100%;min-width:0;background:var(--card);color:var(--fg)!important;border:1px solid var(--line);border-radius:16px;padding:12px;font-size:13px;outline:none}
+#lz3 input::placeholder{color:var(--muted);opacity:1}
+#lz3 .switch{background:#999;width:42px;height:24px;border-radius:20px;padding:3px;display:flex;flex-shrink:0}
+#lz3 .switch.on{background:#ccff00;justify-content:flex-end}
+#lz3 .switch i{height:18px;width:18px;background:#fff;border-radius:50%}
+#lz3 .switch.on i{background:#000}
+#lz3 .done{text-decoration:line-through;color:var(--muted)}
+#lz3 .empty{color:var(--muted);text-align:center;padding:30px 0;font-size:13px}
+#lz3 .notice{font-size:11px;color:var(--muted);padding:12px 0}
+#lz3 .chatbar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 10px}
+</style>
+<script>
+(()=>{
+const r=document.getElementById('lz3');
+const api=window===window.parent?null:window.parent.LumiZero;
+if(!api){r.textContent='Открой LUMI через Telegram.';return;}
+const snapshot=api.snapshot();
+let name=snapshot.name||'Алекс';
+let initial=Array.from(name)[0].toLocaleUpperCase('ru-RU');
+const paths={
+home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+feed:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h4v4H7zM14 8h3M14 12h3M7 16h10"/>',
+ai:'<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/>',
+moon:'<path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/>',
+settings:'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
+history:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M5.5 8h1M5.5 12h1"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+close:'<path d="m6 6 12 12M18 6 6 18"/>',
+heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+save:'<path d="M6 4h12v17l-6-4-6 4z"/>',
+send:'<path d="M12 20V4m-6 6 6-6 6 6"/>',
+check:'<path d="m5 12 4 4L19 6"/>',
+search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+message:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/>',
+more:'<circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/>',
+edit:'<path d="M12 20H4V12L16 2l6 6-12 12M13 5l6 6"/>'
+};
+const I=(k,f=false)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[k]}</svg>`;
+const E=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B=(a,k,t,c='',label='')=>`<button data-a="${a}" data-k="${E(k)}" class="${c}" ${label?`aria-label="${E(label)}" title="${E(label)}"`:''}>${t}</button>`;
+const R=(t,b)=>`<div class="list">${t}${b}</div>`;
+const F=(a,p,send=false)=>`<form data-f="${a}"><input name="v" placeholder="${p}" autocomplete="off"><button class="lime" aria-label="${send?'Отправить':'Добавить'}">${I(send?'send':'plus')}</button></form>`;
+const SW=(a,k,v)=>B(a,k,'<i></i>','switch '+(v?'on':''));
+let news=[];
+const s={page:'Сегодня',dark:snapshot.dark,tab:'Для вас',topics:api.get('topics',{Игры:true,Технологии:true,ИИ:true}),liked:{},saved:{},hidden:api.get('hidden',{}),sources:[],tracking:api.get('tracking',[]),tasks:[],notes:[],chats:[],active:null,drawer:false,sheet:null,discussion:[],chatmenu:null,filter:''};
+let newsBusy=false,newsReady=false,newsError='',sourceError='',weatherBusy=false,weather=null,turnError=new Map(),discussionBusy=false;
+const sending=new Set();
+function refresh(){
+  const data=api.snapshot();
+  name=data.name||'Алекс';initial=Array.from(name)[0].toLocaleUpperCase('ru-RU');
+  s.tasks=data.tasks;s.notes=data.notes;s.chats=data.chats;s.active=data.active;s.dark=data.dark;
+}
+async function refreshNews(force=false){
+  if(newsBusy||newsReady&&!force)return;
+  newsBusy=true;newsError='';render();
+  try{
+    const data=await api.news();
+    news=data.items;s.sources=data.sources;s.saved=data.saved;s.liked=data.liked;sourceError=data.sourceError||'';
+    newsReady=true;
+  }catch{newsError='Не удалось загрузить новости.';}
+  finally{newsBusy=false;render();}
+}
+refresh();
+const current=()=>s.chats.find(x=>x.id===s.active);
+function card(n){return `<article class="article"><div class="cover">${E(n.cat)}${n.img?`<img src="${E(n.img)}" referrerpolicy="no-referrer" onerror="this.style.display='none'" alt="Тематическая фотография">`:''}<span class="tag">${s.tab==='Подписки'?'Из подписок':'Для вас'}</span></div><div class="body"><div class="row"><small>${E(n.cat)} · ${E(n.source)}</small>${B('menu',n.id,I('more'),'more','Действия с новостью')}</div><h3>${E(n.title)}</h3><p>${E(n.desc)}</p><small>${E(n.when)}</small><div class="actions">${B('like',n.id,I('heart',!!s.liked[n.id])+'<span>'+((s.liked[n.id]?1:0))+'</span>','reaction '+(s.liked[n.id]?'on':''),'Поставить лайк')}${B('save',n.id,I('save',!!s.saved[n.id]),'reaction','Сохранить')}${B('discuss',n.id,I('ai')+' Обсудить','lime discuss')}</div></div></article>`}
+function render(){
+let scroll=r.querySelector('main')?.scrollTop||0,h='';
+if(s.page==='Сегодня')h=`<small>Твоё личное пространство</small><h1>Привет, ${E(name)}!</h1><p>Что сегодня будем делать?</p><div class="hero"><div class="row"><div><small>LUMI AI</small><h2>Всегда рядом</h2></div><div class="orb">${I('ai')}</div></div><p>Задавай вопросы, планируй день и находи новое.</p>${B('page','AI','Начать разговор →','lime')}</div><div class="grid">${B('sheet','weather',I('sun')+'<strong>Погода</strong><small>Прогноз на день</small>','tile')}${B('page','Лента',I('feed')+'<strong>Новости</strong><small>Личная подборка</small>','tile')}</div><div class="card"><div class="row"><h3>Мой день</h3><small>${s.tasks.filter(t=>t.done).length} из ${s.tasks.length}</small></div>${s.tasks.map((t,i)=>R(`<span class="${t.done?'done':''}">${E(t.t)}</span>`,B('task',i,t.done?I('check'):'○'))).join('')}${B('sheet','tasks','Все задачи →')}</div>`;
+if(s.page==='Лента'){let a=news.filter(n=>!s.hidden[n.id]);if(s.tab==='Для вас')a=a.filter(n=>s.topics[n.cat]);if(s.tab==='Сохранено')a=a.filter(n=>s.saved[n.id]);if(s.tab==='Подписки')a=a.filter(n=>n.subscribed);if(s.tab==='Популярное')a.sort((x,y)=>Number(!!s.liked[y.id])-Number(!!s.liked[x.id]));if(s.tab in s.topics)a=a.filter(n=>n.cat===s.tab);h=`<div class="row"><h1>Новости</h1>${B('sheet','interests',I('settings'),'round')}</div><div class="tabs">${['Для вас','Подписки','Популярное','Сохранено','Игры','Технологии','ИИ'].map(t=>B('tab',t,t,s.tab===t?'lime':'')).join('')}</div>${s.tab==='Для вас'?`<div class="card brief"><small>✳ ПЕРСОНАЛЬНАЯ СВОДКА</small><h2>Главное за день</h2><p>Самые интересные события по твоим темам.</p>${B('sheet','digest','Читать дайджест →')}</div>`:''}${s.tab==='Подписки'?B('sheet','sources','Управление источниками'):''}${s.tab==='Популярное'?'<small>По твоим лайкам. Общей статистики пока нет.</small>':''}${sourceError&&s.tab==='Подписки'?'<p class="notice">'+E(sourceError)+'</p>':''}${a.length?a.map(card).join(''):`<div class="empty">${newsBusy?'Загружаю новости…':E(newsError||'Здесь пока нет публикаций.')}${newsError?B('refreshnews','','Повторить'):''}</div>`}`}
+if(s.page==='AI'){let c=current();h=`<div class="chatbar">${B('drawer','',I('history'),'round','История чатов')}<small>Личный помощник</small>${B('new','',I('plus'),'round','Новый чат')}</div>${c?`<h2>${E(c.title)}</h2>${c.messages.map(m=>`<div class="bubble ${m.u?'user':''}">${m.photo&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.photo)?`<img alt="Фото" src="${E(m.photo)}" style="max-width:100%;border-radius:12px">`:''}${E(m.t)}</div>`).join('')}`:`<div style="text-align:center;padding:32px 0"><div class="orb" style="margin:auto">${I('ai')}</div><h1>Спроси LUMI</h1><p>Чем могу помочь?</p></div>${['Помоги спланировать день','Расскажи о главных новостях','Объясни сложное простыми словами'].map(q=>B('ask',q,q+' →','quick')).join('')}`}${F('chat','Напиши сообщение…',true)}<div class="grid">${['notes','tasks','weather','maps'].map((k,i)=>B('sheet',k,['Заметки','Задачи','Погода','Карты'][i])).join('')}</div>${sending.has(s.active)?'<div class="notice" role="status">Думаю…</div>':''}${turnError.has(s.active)?'<div class="notice" role="status">'+E(turnError.get(s.active))+'</div>':''}`}
+if(s.page==='Моё')h=`<h1>Мой профиль</h1><div class="card row"><div><h2>${E(name)}</h2><small>Личный аккаунт LUMI</small></div><div class="orb" style="width:60px;height:60px;font-size:25px">${E(initial)}</div></div><div class="grid">${B('savedpage','','<strong>'+Object.values(s.saved).filter(Boolean).length+'</strong>Сохранено','tile')}${B('sheet','liked','<strong>'+Object.values(s.liked).filter(Boolean).length+'</strong>Понравилось','tile')}</div><div class="card">${[['interests','Мои интересы'],['sources','Источники новостей'],['tracking','Отслеживаемые темы'],['tasks','Задачи'],['notes','Заметки'],['settings','Настройки']].map(([k,t])=>R(t,B('sheet',k,'→'))).join('')}${R('Тёмная тема',SW('theme','',s.dark))}</div>`;
+r.innerHTML=`<div class="phone ${s.dark?'dark':''}"><header><div class="logo">lumi.<span>ZERO</span></div><div class="flex">${B('sheet','settings',I('settings'),'round','Настройки')}${B('theme','',I(s.dark?'sun':'moon'),'round','Сменить тему')}</div></header><main>${h}</main><nav>${[['Сегодня','home'],['Лента','feed'],['AI','ai'],['Моё','user']].map(([p,k])=>B('page',p,I(k)+p,s.page===p?'lime':'')).join('')}</nav>${s.drawer?drawer():''}${sheet()}</div>`;r.querySelector('main').scrollTop=scroll;
+}
+function history(q=''){return ['Сегодня','Вчера','Раньше'].map(g=>{let a=s.chats.filter(c=>c.group===g&&c.title.toLowerCase().includes(q.toLowerCase()));return a.length?`<div class="group">${g}</div>${a.map(c=>`<div class="historyrow ${s.active===c.id?'selected':''}">${B('openchat',c.id,I('message')+'<span>'+E(c.title)+'</span>','historyopen')}${B('chatmenu',c.id,I('more'),'more','Управление чатом')}</div>${s.chatmenu===c.id?`<div class="flex">${B('rename',c.id,'Переименовать')}${B('deletechat',c.id,'Удалить')}</div>`:''}`).join('')}`:''}).join('')||'<div class="empty">Чаты не найдены</div>'}
+function drawer(){return `<div class="overlay sideoverlay"><aside class="drawer"><div class="drawerhead"><div><small>Твоё пространство</small><h2>История</h2></div>${B('closedrawer','',I('close'),'round','Закрыть')}</div>${B('new','',I('plus')+' Новый чат','lime newchat')}<div class="search">${I('search')}<input id="chatfilter" placeholder="Поиск по чатам" value="${E(s.filter)}"></div><div class="historyarea" id="chatlist">${history(s.filter)}</div><div class="profilefoot"><div class="avatar">${E(initial)}</div><div style="flex:1;font-size:13px">${E(name)}<br><small>Личный аккаунт</small></div>${B('profile','',I('settings'),'round','Профиль')}</div></aside><div data-a="closedrawer" style="flex:1"></div></div>`}
+function sheet(){if(!s.sheet)return '';let k=s.sheet.k,n=news.find(x=>x.id===s.sheet.id),t='',h='';
+if(k==='settings'){t='Настройки';h=R('Тёмная тема',SW('theme','',s.dark))+R('Мои интересы',B('sheet','interests','→'))+R('Источники новостей',B('sheet','sources','→'))+R('Отслеживаемые темы',B('sheet','tracking','→'))+R('Модели, голос и другие настройки',B('legacy','settings','→'))}
+if(k==='interests'){t='Мои интересы';h=Object.entries(s.topics).map(([k,v])=>R(k,SW('topic',k,v))).join('')}
+if(k==='sources'){t='Источники новостей';h=api.catalog.map(([key,label])=>R(E(label),SW('source',key,s.sources.includes(key)))).join('')+s.sources.filter(key=>!api.catalog.some(([k])=>k===key)).map(k=>R('@'+E(k),B('source',k,'Удалить'))).join('')+F('source','Ссылка на Telegram-канал')+'<small>Публикации загружаются из подключённых редакций. Другие каналы сохраняются как ссылки.</small>'}
+if(k==='tracking'){t='Отслеживаемые темы';h=s.tracking.map(k=>R(E(k),B('untrack',k,'×'))).join('')+F('track','Добавить тему')}
+if(k==='tasks'){t='Мои задачи';h=s.tasks.map((x,i)=>R(`<span class="${x.done?'done':''}">${E(x.t)}</span>`,B('task',i,x.done?'✓':'○')+B('deltask',i,'×'))).join('')+F('task','Новая задача')}
+if(k==='notes'){t='Мои заметки';h=s.notes.map((x,i)=>R(E(x),B('delnote',i,'×'))).join('')+F('note','Новая заметка')}
+if(k==='weather'){t='Погода';h='<div class="card"><h1>'+E(weather?.temperature||'—°')+'</h1><h3>'+E(weather?.place||'Прогноз рядом')+'</h3><small>'+E(weather?.detail||'')+'</small></div>'+B('locate','',weatherBusy?'Обновляю…':'Использовать геопозицию','lime')}
+if(k==='maps'){t='Карты';h=F('map','Адрес или место',true)}
+if(k==='digest'){t='Главное за день';h=news.filter(n=>s.topics[n.cat]&&!s.hidden[n.id]).map(n=>`<div class="card"><h3>${E(n.title)}</h3><p>${E(n.desc)}</p>${B('discuss',n.id,'Обсудить с LUMI','lime')}</div>`).join('')}
+if(k==='liked'){t='Понравившиеся новости';h=news.filter(n=>s.liked[n.id]).map(card).join('')||'<p>Пока нет лайков.</p>'}
+if(k==='menu'){t='Действия с новостью';h=B('hide',n.id,'Не интересно','quick')+B('tracknews',n.id,'Отслеживать тему','quick')+B('save',n.id,'Сохранить новость','quick')}
+if(k==='discuss'){t='Обсуждение с LUMI';h=`<div class="card"><h3>${E(n.title)}</h3><p>${E(n.desc)}</p></div><div class="bubble">Что хочешь узнать об этой новости?</div>${s.discussion.map(m=>`<div class="bubble ${m.u?'user':''}">${E(m.t)}</div>`).join('')}${['Расскажи подробнее','Проверь достоверность','Объясни простыми словами'].map(q=>B('newsask',q,q,'quick')).join('')}${F('discussion','Спроси LUMI…',true)}${discussionBusy?'<small role="status">Думаю…</small>':''}`}
+if(k==='rename'){t='Название чата';h=`<form data-f="rename"><input name="v" value="${E(s.chats.find(c=>c.id===s.sheet.id).title)}"><button class="lime">Готово</button></form>`}
+if(k==='deletechat'){t='Удалить чат?';h='<p>Этот диалог будет удалён с этого устройства.</p>'+B('confirmdelete',s.sheet.id,'Удалить','quick')+B('close','','Отмена','quick')}
+return `<div class="overlay" style="z-index:8"><div class="sheet"><div class="handle"></div><div class="row"><h2>${t}</h2>${B('close','',I('close'),'round','Закрыть')}</div>${h}</div></div>`}
+async function ask(t,d=false){
+ if(!t.trim())return;
+ if(d){
+   if(discussionBusy)return;
+   const sheet=s.sheet;
+   const item=news.find(n=>n.id===sheet?.id);if(!item)return;
+   const log=s.discussion;const prior=log.slice();log.push({u:true,t});discussionBusy=true;render();
+   try{log.push({u:false,t:await api.discuss(item,t,prior)});}
+   catch(error){log.push({u:false,t:error.message});}
+   finally{discussionBusy=false;if(s.sheet===sheet){render();const e=r.querySelector('.sheet');e.scrollTop=e.scrollHeight;}}
+   return;
+ }
+ const currentId=api.snapshot().active;
+ if(sending.has(currentId))return;
+ turnError.delete(currentId);sending.add(currentId);
+ try{const task=api.send(t);refresh();render();const el=r.querySelector('main');if(s.page==='AI')el.scrollTop=el.scrollHeight;await task;}
+ catch(error){turnError.set(currentId,error.message);}
+ finally{sending.delete(currentId);refresh();render();if(s.active===currentId&&s.page==='AI'){const el=r.querySelector('main');el.scrollTop=el.scrollHeight;}}
+}
+async function changeSource(k){
+ try{s.sources=await api.source(k,s.sources.includes(k));await refreshNews(true);}
+ catch(error){window.alert(error.message);}
+}
+async function mark(kind,id){
+ const n=news.find(x=>x.id===id);if(!n)return;
+ try{await api.mark(kind,n); const m=api.marks(news);s.liked=m.liked;s.saved=m.saved;render();}
+ catch(error){window.alert(error.message);}
+}
+async function locate(){
+ if(weatherBusy)return;weatherBusy=true;render();
+ try{weather=await api.weather();}
+ finally{weatherBusy=false;render();}
+}
+r.onclick=e=>{let b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a,k=b.dataset.k||'',i=Number(k);switch(a){
+case'page':s.page=k;s.sheet=null;s.drawer=false;if(k==='Лента')void refreshNews();break;
+case'profile':s.page='Моё';s.drawer=false;break;
+case'theme':api.theme(!s.dark);refresh();break;
+case'tab':s.tab=k;break;
+case'sheet':s.sheet={k};break;
+case'close':s.sheet=null;break;
+case'drawer':s.drawer=true;s.filter='';s.chatmenu=null;break;
+case'closedrawer':s.drawer=false;break;
+case'new':api.open();refresh();s.page='AI';s.drawer=false;break;
+case'openchat':api.open(k);refresh();s.page='AI';s.drawer=false;break;
+case'chatmenu':s.chatmenu=s.chatmenu===k?null:k;break;
+case'rename':s.sheet={k:'rename',id:k};s.chatmenu=null;break;
+case'deletechat':s.sheet={k:'deletechat',id:k};s.chatmenu=null;break;
+case'confirmdelete':api.remove(k);refresh();s.sheet=null;break;
+case'ask':return ask(k);
+case'newsask':return ask(k,true);
+case'like':return mark('like',k);
+case'save':if(s.sheet?.k==='menu')s.sheet=null;return mark('save',k);
+case'menu':s.sheet={k:'menu',id:k};break;
+case'discuss':s.discussion=[];s.sheet={k:'discuss',id:k};break;
+case'hide':s.hidden[k]=true;api.put('hidden',s.hidden);s.sheet=null;break;
+case'tracknews':{let t=news.find(n=>n.id===k).cat;if(!s.tracking.includes(t))s.tracking.push(t);api.put('tracking',s.tracking);s.sheet=null;break}
+case'savedpage':s.page='Лента';s.tab='Сохранено';void refreshNews();break;
+case'topic':s.topics[k]=!s.topics[k];api.put('topics',s.topics);break;
+case'source':return changeSource(k);
+case'untrack':s.tracking=s.tracking.filter(t=>t!==k);api.put('tracking',s.tracking);break;
+case'task':api.task('toggle',i);refresh();break;
+case'deltask':api.task('remove',i);refresh();break;
+case'delnote':api.note('remove',i);refresh();break;
+case'legacy':return api.legacy(k);
+case'locate':return locate();
+case'refreshnews':return refreshNews(true);
+}render();if(['page','tab','new','openchat','savedpage'].includes(a))r.querySelector('main').scrollTop=0};
+r.onsubmit=e=>{e.preventDefault();let t=String(new FormData(e.target).get('v')||'').trim();if(!t)return;switch(e.target.dataset.f){
+case'chat':return ask(t);
+case'discussion':return ask(t,true);
+case'task':api.task('add',t);refresh();break;
+case'note':api.note('add',t);refresh();break;
+case'source':return changeSource(t);
+case'map':return api.maps(t);
+case'track':if(!s.tracking.includes(t))s.tracking.push(t);api.put('tracking',s.tracking);break;
+case'rename':api.rename(s.sheet.id,t);refresh();s.sheet=null;break
+}render()};
+r.oninput=e=>{if(e.target.id==='chatfilter'){s.filter=e.target.value;r.querySelector('#chatlist').innerHTML=history(s.filter)}};
+window.addEventListener('lumi-zero-refresh',()=>{refresh();render();});
+window.addEventListener('lumi-zero-back',()=>{if(s.sheet)s.sheet=null;else if(s.drawer)s.drawer=false;else s.page='Сегодня';render();});
+render();
+})();
+</script>
+
+</body></html>
