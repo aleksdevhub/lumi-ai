@@ -1,3 +1,4 @@
+import {zeroViewport} from './zero-viewport.mjs?v=1';
 import {requestChat} from './chat-transport.mjs?v=1';
 import {mountTransport} from './transport.mjs?v=3';
 import {createNewsMarks, newsMarkLimit, newsMarkUrl, pendingBookmark} from './news-marks.mjs?v=2';
@@ -2414,19 +2415,38 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
   // the host for authenticated requests, persistence and advanced tools.
   const zeroFrame = $('#zero-exact-frame');
   const zeroBack = $('#zero-exact-return');
+  function updateZeroViewport() {
+    const {embedded,top,bottom}=zeroViewport(tg);
+    const visible=embedded && !zeroFrame.hidden;
+    document.body.classList.toggle('zero-telegram-open',visible);
+    zeroFrame.style.setProperty('--zero-top', top+'px');
+    zeroFrame.style.setProperty('--zero-bottom', bottom+'px');
+    if(visible) {
+      const color=themeRoot.dataset.theme==='dark'?'#000000':'#f2f2f2';
+      document.body.style.setProperty('--zero-surface',color);
+      try {tg.setHeaderColor(color);tg.setBackgroundColor(color);tg.setBottomBarColor?.(color);} catch {}
+    }
+  }
+  for(const name of ['fullscreenChanged','safeAreaChanged','contentSafeAreaChanged','viewportChanged']) {
+    tg?.onEvent?.(name, updateZeroViewport);
+  }
+  new MutationObserver(updateZeroViewport).observe(themeRoot,{attributes:true,attributeFilter:['data-theme']});
   function zeroEvent(type) {
     zeroFrame.contentWindow?.dispatchEvent(new Event(type));
   }
   function showZero() {
     zeroBack.hidden = true;
-    if (!zeroFrame.hasAttribute('src')) zeroFrame.src = './zero-exact.html?v=original-1';
+    if (!zeroFrame.hasAttribute('src')) zeroFrame.src = './zero-exact.html?v=telegram-fit-1';
     zeroFrame.hidden = false;
+    updateZeroViewport();
     tg?.BackButton?.hide();
     zeroEvent('lumi-zero-refresh');
   }
   function zeroNavigateLegacy(section) {
     if (!['settings','chat','profile','daily'].includes(section)) return;
     zeroFrame.hidden = true;
+    updateZeroViewport();
+    applyTheme();
     zeroBack.hidden = false;
     show(section);
     if(section==='chat') renderChat();
@@ -2462,7 +2482,7 @@ import {communicationStyles, dailyTopicLimit, normalizeDailyTopics, normalizePer
         return {id,group,title:storage.read('dialogTitles',{})[id]||first?.text?.slice(0,55)||'Фото',at:+date,
           messages:entries.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({u:m.role==='user',t:m.text||'',photo:m.thumb||''}))};
       }).sort((a,b)=>b.at-a.at);
-      return {active:dialogId,chats,dark:themeRoot.dataset.theme==='dark',
+      return {embedded:zeroViewport(tg).embedded,active:dialogId,chats,dark:themeRoot.dataset.theme==='dark',
         name:storage.read('profile',{}).name || tg?.initDataUnsafe?.user?.first_name || '',
         tasks:storage.read('tasks').map(x=>({t:x.text,done:x.done})),notes:storage.read('notes').map(x=>x.text)};
     },

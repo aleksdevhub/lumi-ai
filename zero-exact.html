@@ -93,12 +93,23 @@
 #lz3 .notice{font-size:11px;color:var(--muted);padding:12px 0}
 #lz3 .chatbar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 10px}
 </style>
+<style>
+html[data-telegram] { background: #f2f2f2; }
+html[data-telegram][data-zero-dark] { background: #000; }
+html[data-telegram] body { margin: 0; }
+html[data-telegram] #lz3 { max-width: none; }
+html[data-telegram] #lz3 .phone {
+  width: 100%; height: 100vh; height: 100dvh;
+  border: 0; border-radius: 0;
+}
+</style>
 <script>
 (()=>{
 const r=document.getElementById('lz3');
 const api=window===window.parent?null:window.parent.LumiZero;
 if(!api){r.textContent='Открой LUMI через Telegram.';return;}
 const snapshot=api.snapshot();
+if(snapshot.embedded)document.documentElement.setAttribute('data-telegram','');
 let name=snapshot.name||'Алекс';
 let initial=Array.from(name)[0].toLocaleUpperCase('ru-RU');
 const paths={
@@ -134,6 +145,7 @@ const sending=new Set();
 function refresh(){
   const data=api.snapshot();
   name=data.name||'Алекс';initial=Array.from(name)[0].toLocaleUpperCase('ru-RU');
+  if(data.embedded)document.documentElement.toggleAttribute('data-zero-dark',data.dark);
   s.tasks=data.tasks;s.notes=data.notes;s.chats=data.chats;s.active=data.active;s.dark=data.dark;
 }
 async function refreshNews(force=false){

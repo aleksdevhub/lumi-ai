@@ -34,3 +34,15 @@ test('Zero renders real data through its host with escaped dynamic text', async 
   await root.onsubmit({preventDefault(){},target:{dataset:{f:'chat'}}});
   assert.deepEqual(calls,['Проверка']);
 });
+
+test('Telegram fullscreen keeps Zero below native controls and above the iPhone home indicator',async()=>{
+  const {zeroViewport}=await import('../zero-viewport.mjs');
+  assert.deepEqual(zeroViewport({}),{embedded:false,top:0,bottom:0});
+  assert.deepEqual(zeroViewport({initData:'fixture',platform:'ios',isFullscreen:true,
+    safeAreaInset:{top:59,bottom:34},contentSafeAreaInset:{top:38,bottom:5}}),
+    {embedded:true,top:97,bottom:39});
+  assert.deepEqual(zeroViewport({initData:'fixture',platform:'ios',isFullscreen:true}),
+    {embedded:true,top:92,bottom:20});
+  assert.deepEqual(zeroViewport({initData:'fixture',platform:'ios',isFullscreen:false}),
+    {embedded:true,top:0,bottom:0});
+});

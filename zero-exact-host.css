@@ -19,3 +19,12 @@
   border: 1px solid #222;
   border-radius: 20px;
 }
+body.zero-telegram-open {
+  background: var(--zero-surface, #f2f2f2) !important;
+}
+body.zero-telegram-open #zero-exact-frame:not([hidden]) {
+  top: var(--zero-top, 0px);
+  bottom: auto;
+  height: calc(100% - var(--zero-top, 0px) - var(--zero-bottom, 0px));
+  background: var(--zero-surface, #f2f2f2);
+}
